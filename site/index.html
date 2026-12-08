@@ -27,9 +27,14 @@
     </a>
   </header>
 
+  <nav class="view-tabs" id="view-tabs">
+    <button type="button" class="view-tab active" data-view="postes">Postes d'attaque</button>
+    <button type="button" class="view-tab" data-view="actus">Actus sécu</button>
+  </nav>
+
   <nav class="mobile-nav" id="mobile-nav"></nav>
 
-  <div class="body">
+  <div class="body" id="postes-view">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-label">Index des postes</div>
     </aside>
@@ -37,6 +42,10 @@
     <main class="main" id="main">
       <!-- rempli par app.js -->
     </main>
+  </div>
+
+  <div class="actus-view" id="actus-view" style="display:none">
+    <!-- rempli par app.js -->
   </div>
 
 </div>

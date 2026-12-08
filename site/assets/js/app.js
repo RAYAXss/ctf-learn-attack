@@ -3,7 +3,7 @@
 
   var ICON_EXTERNAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 3H3v10h10v-3M9 3h4v4M12.5 3.5 7 9"/></svg>';
 
-  var state = { data: null, activeId: null, statuses: {}, progress: { solved: {} } };
+  var state = { data: null, activeId: null, statuses: {}, progress: { solved: {} }, actusLoaded: false };
 
   var STORAGE_KEY = "polygone_progress_v1";
 
@@ -427,6 +427,106 @@
         " " + up + "/" + total + " postes en ligne";
     });
   }
+
+  function fmtDate(iso) {
+    if (!iso) return "date inconnue";
+    var d = new Date(iso + "T00:00:00Z");
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" });
+  }
+
+  function fmtDateTime(iso) {
+    if (!iso) return "date inconnue";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return iso;
+    return d.toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" });
+  }
+
+  function buildActusCard(item) {
+    var card = el("article", { class: "actus-card" + (item.ransomware ? " ransomware" : "") });
+    var head = el("div", { class: "actus-card-head" });
+    head.appendChild(el("span", { class: "actus-cve" }, [item.id || "CVE inconnu"]));
+    if (item.ransomware) head.appendChild(el("span", { class: "actus-badge" }, ["ransomware connu"]));
+    card.appendChild(head);
+    card.appendChild(el("h3", { class: "actus-title" }, [item.title || "(sans titre)"]));
+    card.appendChild(el("p", { class: "actus-summary" }, [item.summary || ""]));
+    var meta = el("div", { class: "actus-meta" });
+    meta.appendChild(el("span", {}, ["Ajoutée au catalogue KEV le " + fmtDate(item.dateAdded)]));
+    if (item.dueDate) meta.appendChild(el("span", {}, ["Correctif attendu avant le " + fmtDate(item.dueDate)]));
+    card.appendChild(meta);
+    if (item.link) {
+      var a = el("a", { class: "actus-link", href: item.link, target: "_blank", rel: "noopener" }, []);
+      a.innerHTML = "Détails sur NVD " + ICON_EXTERNAL;
+      card.appendChild(a);
+    }
+    return card;
+  }
+
+  function renderActusStatus(bar, data) {
+    if (data.status === "live") {
+      bar.className = "actus-status live";
+      bar.textContent = "Flux CISA KEV en direct — mis à jour le " + fmtDateTime(data.fetched_at);
+    } else if (data.status === "cache") {
+      bar.className = "actus-status cache";
+      bar.textContent = "Flux en direct injoignable — dernier résultat connu du " + fmtDateTime(data.fetched_at);
+    } else {
+      bar.className = "actus-status error";
+      bar.textContent = data.error || "Flux indisponible pour le moment.";
+    }
+  }
+
+  function loadActus() {
+    var container = document.getElementById("actus-view");
+    container.innerHTML = "";
+    var statusBar = el("div", { class: "actus-status loading" }, ["Chargement du flux CISA KEV…"]);
+    var refreshBtn = el("button", { class: "actus-refresh", type: "button" }, ["actualiser"]);
+    var statusRow = el("div", { class: "actus-status-row" }, [statusBar, refreshBtn]);
+    container.appendChild(statusRow);
+    var grid = el("div", { class: "actus-grid" });
+    container.appendChild(grid);
+
+    refreshBtn.addEventListener("click", loadActus);
+
+    fetch("api/feed", { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        renderActusStatus(statusBar, data);
+        grid.innerHTML = "";
+        if (!data.items || !data.items.length) {
+          grid.appendChild(el("div", { class: "actus-empty" }, [
+            "Aucune entrée à afficher pour l'instant.",
+          ]));
+          return;
+        }
+        data.items.forEach(function (item) { grid.appendChild(buildActusCard(item)); });
+      })
+      .catch(function (err) {
+        statusBar.className = "actus-status error";
+        statusBar.textContent =
+          "Service d'actus indisponible (" + err.message + "). Lance le portail via docker-compose " +
+          "(nginx proxifie /api/ vers news-api) plutôt qu'un serveur statique simple.";
+      });
+  }
+
+  function switchView(view) {
+    document.querySelectorAll(".view-tab").forEach(function (t) {
+      t.classList.toggle("active", t.getAttribute("data-view") === view);
+    });
+    document.getElementById("postes-view").style.display = view === "postes" ? "" : "none";
+    document.getElementById("actus-view").style.display = view === "actus" ? "" : "none";
+    document.getElementById("mobile-nav").style.display = view === "postes" ? "" : "none";
+    if (view === "actus" && !state.actusLoaded) {
+      state.actusLoaded = true;
+      loadActus();
+    }
+  }
+
+  document.querySelectorAll(".view-tab").forEach(function (t) {
+    t.addEventListener("click", function () { switchView(t.getAttribute("data-view")); });
+  });
 
   fetch("assets/data.json")
     .then(function (r) { return r.json(); })

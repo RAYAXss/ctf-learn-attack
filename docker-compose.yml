@@ -10,6 +10,18 @@ services:
       - "8080:80"
     volumes:
       - ./site:/usr/share/nginx/html:ro
+      - ./site/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - news-api
+
+  # ---------------------------------------------------------------------
+  # Flux d'actus sécu (onglet "Actus" du portail) — catalogue CISA KEV
+  # (vulnérabilités activement exploitées). Pas de port exposé : seul
+  # nginx (portal) y accède, en interne, via /api/.
+  # ---------------------------------------------------------------------
+  news-api:
+    build: ./news-api
+    restart: unless-stopped
 
   # ---------------------------------------------------------------------
   # Plateforme CTFd (scoreboard, challenges, flags)

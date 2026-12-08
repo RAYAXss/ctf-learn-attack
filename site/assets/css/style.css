@@ -614,6 +614,119 @@ a { color: inherit; }
 .dossier-body a, .defense-body a { color: var(--steel); text-decoration: underline; text-decoration-color: var(--line); }
 .dossier-body a:hover, .defense-body a:hover { text-decoration-color: var(--steel); }
 
+/* ---------- Onglets de vue (Postes / Actus) ---------- */
+
+.view-tabs {
+  display: flex;
+  padding: 0 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.view-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-family: "Plex Cond", sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 13px 4px;
+  margin-right: 24px;
+  cursor: pointer;
+}
+.view-tab:hover { color: var(--paper); }
+.view-tab.active { color: var(--paper); border-bottom-color: var(--amber); }
+
+@media (max-width: 860px) {
+  .view-tabs { padding: 0 16px; }
+  .view-tab { margin-right: 16px; font-size: 13px; padding: 11px 2px; }
+}
+
+/* ---------- Onglet Actus sécu ---------- */
+
+.actus-view { padding: 28px 32px 60px; max-width: 1120px; }
+
+.actus-status-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.actus-status {
+  font-family: "Plex Mono", monospace;
+  font-size: 12.5px;
+  padding: 9px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.actus-status.loading { color: var(--muted); }
+.actus-status.live { color: var(--good); border-color: var(--good); }
+.actus-status.cache { color: var(--amber); border-color: var(--amber); }
+.actus-status.error { color: var(--offline); border-color: var(--offline); max-width: 62ch; }
+
+.actus-refresh {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-family: "Plex Cond", sans-serif;
+  font-size: 12.5px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.actus-refresh:hover { color: var(--paper); border-color: var(--steel); }
+
+.actus-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.actus-card {
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.actus-card.ransomware { border-left: 3px solid var(--offline); }
+
+.actus-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.actus-cve { font-family: "Plex Mono", monospace; font-size: 12px; color: var(--steel); }
+.actus-badge {
+  font-family: "Plex Cond", sans-serif;
+  font-weight: 600;
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--offline);
+  border: 1px solid var(--offline);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.actus-title { font-family: "Plex Cond", sans-serif; font-weight: 600; font-size: 16px; margin: 0; color: var(--paper); }
+.actus-summary { font-size: 13.5px; color: var(--muted); margin: 0; flex: 1; }
+.actus-meta { font-size: 11.5px; color: var(--faint); display: flex; flex-direction: column; gap: 2px; }
+.actus-link {
+  font-size: 13px; color: var(--steel); text-decoration: none;
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
+}
+.actus-link:hover { text-decoration: underline; }
+.actus-link svg { width: 11px; height: 11px; }
+
+.actus-empty { color: var(--faint); font-size: 14px; padding: 20px 0; }
+
+@media (max-width: 860px) {
+  .actus-view { padding: 20px 16px 50px; }
+}
+
 /* ---------- Mobile nav (chip strip) ---------- */
 
 .mobile-nav {

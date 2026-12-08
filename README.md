@@ -1,7 +1,9 @@
 # CTF Apprentissage - Attaques Web
 
 Plateforme CTF auto-hébergée, basée sur [CTFd](https://ctfd.io/), avec 8 applications volontairement
-vulnérables (une par attaque) et un cours rapide par attaque (explication + commandes concrètes).
+vulnérables (une par attaque) et un portail d'entraînement ("Polygone") : cours détaillé par attaque
+(résumé, sous-types, schéma de l'attaque, commandes concrètes), soumission de flag avec score et
+déblocage d'une section Défense, et un onglet Actus sécu (flux CISA KEV en direct).
 
 > ⚠️ **Usage local uniquement.** Toutes les applications de ce dépôt sont **volontairement
 > vulnérables**. Ne jamais les exposer sur Internet ni sur un réseau partagé : lance-les
@@ -49,8 +51,11 @@ docker compose logs -f setup
 Une fois que `setup` affiche `Import terminé.`, va sur :
 
 - **Polygone (portail des postes)** : http://localhost:8080 — la page d'entrée : liste des 8 postes
-  groupés par catégorie, cours complet affiché pour chacun avec commandes copiables en un clic, lien
-  direct vers le challenge et indicateur d'état en temps réel (poste accessible ou non).
+  groupés par catégorie, cours complet pour chacun (résumé, sous-types de l'attaque, schéma de
+  séquence, commandes copiables en un clic), soumission de flag avec score global et déblocage de
+  la section Défense une fois le flag trouvé, lien direct vers le challenge, indicateur d'état en
+  temps réel (poste accessible ou non), et un onglet **Actus sécu** (catalogue CISA KEV en direct :
+  vulnérabilités activement exploitées dans la nature).
 - **CTFd (scoreboard + challenges)** : http://localhost:8000
   - Compte admin créé automatiquement : `admin@ctf.local` / `ChangeMe123!` (change-le après connexion)
   - Crée-toi un compte joueur normal (bouton "Register") pour soumettre les flags et suivre ton score.
@@ -62,11 +67,21 @@ Une fois que `setup` affiche `Import terminé.`, va sur :
 
 1. Ouvre le portail (http://localhost:8080), choisis un poste dans l'index à gauche (groupé par
    catégorie : Injection, Accès & réseau, Authentification).
-2. Lis le cours affiché : il explique le principe en 2-3 phrases puis donne les commandes à essayer,
-   dans l'ordre, directement adaptées au challenge — clique "copier" sur un bloc pour le coller dans ton terminal.
-3. Clique "Attaquer ce poste" pour ouvrir le challenge dans un nouvel onglet.
-4. Une fois le flag trouvé, soumets-le dans CTFd (http://localhost:8000) sur le challenge correspondant
-   pour valider et suivre ton score.
+2. Lis le **Résumé** (le principe en 2-3 phrases) et les **Sous-types** de l'attaque, regarde le
+   **schéma de l'attaque** (qui parle à qui, et à quelle étape ça dérape), puis clique "Attaquer ce
+   poste" pour ouvrir le challenge dans un nouvel onglet.
+3. Suis les commandes du cours, dans l'ordre — clique "copier" sur un bloc pour le coller dans ton
+   terminal.
+4. Une fois le flag trouvé, **colle-le dans l'encart "Soumettre le flag"** du portail : il est vérifié
+   localement (hashé dans ton navigateur, jamais envoyé en clair nulle part) et, s'il est correct,
+   crédite les points du poste à ton score et débloque la section **Défense** — comment corriger
+   cette vulnérabilité précisément sur ce challenge.
+5. Tu peux aussi soumettre le même flag dans CTFd (http://localhost:8000) si tu veux un scoreboard
+   partagé entre plusieurs joueurs ; les deux sont indépendants (le score du portail est local à ton
+   navigateur, via `localStorage`).
+6. Onglet **Actus sécu** du portail : liste en direct des vulnérabilités du catalogue CISA KEV
+   (activement exploitées dans la nature). Si le flux est injoignable, le portail l'indique clairement
+   plutôt que d'afficher de fausses actus.
 
 ## Arrêter / réinitialiser
 
@@ -78,12 +93,15 @@ docker compose down -v         # arrête tout ET supprime les volumes (repart à
 ## Structure du dépôt
 
 ```
-docker-compose.yml       # orchestration : portail + CTFd + MariaDB + Redis + 8 challenges + bot XSS + import auto
+docker-compose.yml       # orchestration : portail + CTFd + MariaDB + Redis + 8 challenges + bot XSS + news-api + import auto
 site/                    # portail "Polygone" (page d'accueil statique, servie par nginx sur :8080)
   index.html
-  build_data.py          # génère assets/data.json à partir de courses/*.md (à relancer si tu modifies un cours)
+  nginx.conf             # sert site/ et proxifie /api/ vers news-api (même origine, pas de CORS)
+  build_data.py          # génère assets/data.json à partir de courses/*.md (résumé/sous-types/défense
+                          # séparés, flagHash SHA-256, schéma) — à relancer si tu modifies un cours
   assets/                # css, js, polices auto-hébergées, data.json
-courses/                 # 1 cheatsheet Markdown par attaque (théorie courte + commandes)
+courses/                 # 1 cheatsheet Markdown par attaque (résumé, sous-types, commandes, défense)
+news-api/                # micro-service Flask : flux CISA KEV normalisé pour l'onglet Actus sécu
 challenges/
   sqli/                  # boutique vulnérable à l'injection SQL
   xss/                   # pastebin (XSS stocké/réfléchi) + bot admin Playwright qui se fait voler un cookie
@@ -103,10 +121,15 @@ setup/                   # script qui configure CTFd et importe les 8 challenges
    modèle : app Flask minimale, flag en variable d'environnement ou fichier).
 2. Ajoute le service dans `docker-compose.yml` avec un nouveau port host.
 3. Ajoute une entrée dans `setup/challenges.json` (name, category, value, flag, description).
-4. Écris le cours correspondant dans `courses/`.
-5. Ajoute le poste dans `site/build_data.py` (liste `POSTES`), puis régénère le portail :
-   `pip install markdown && python3 site/build_data.py`.
-6. `docker compose up -d --build` puis `docker compose run --rm setup` pour réimporter CTFd.
+4. Écris le cours correspondant dans `courses/` : titre, **## Résumé**, **## Sous-types**, puis les
+   étapes d'exploitation, et termine par **## Défense** (c'est cette dernière section qui est coupée
+   automatiquement et affichée seulement après un flag correct — garde bien ce titre exact).
+5. Ajoute le poste dans `site/build_data.py` (liste `POSTES` : id, catégorie, nom d'attaque, app,
+   tagline, port, points, fichier de cours, **flag** en clair — utilisé uniquement au build pour
+   calculer son hash SHA-256, jamais écrit dans `data.json` — et un **diagram** décrivant le schéma
+   de séquence : `actors` + `steps` de type `arrow` ou `note`, voir les postes existants comme modèle).
+6. Régénère le portail : `pip install markdown && python3 site/build_data.py`.
+7. `docker compose up -d --build` puis `docker compose run --rm setup` pour réimporter CTFd.
 
 ## Sécurité — pourquoi c'est sûr de faire ça en local
 
@@ -117,3 +140,16 @@ setup/                   # script qui configure CTFd et importe les 8 challenges
   jamais dans CTFd lui-même.
 - Ne modifie pas `docker-compose.yml` pour exposer ces services au-delà de `localhost`/ton réseau
   local — ce sont des cibles d'entraînement, pas des applications à durcir pour la prod.
+- La vérification de flag est **100% côté client** (SHA-256 du texte saisi, comparé à un hash stocké
+  dans `data.json`) : aucun flag n'est jamais envoyé à un serveur, le score vit uniquement dans le
+  `localStorage` de ton navigateur. Vider le cache du site remet donc ta progression à zéro.
+
+## Le flux Actus sécu (`news-api`)
+
+- Source : le catalogue public [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog)
+  (vulnérabilités confirmées comme activement exploitées), rafraîchi côté serveur toutes les heures.
+- Le service ne fabrique jamais de fausses actus : s'il ne peut pas joindre CISA, il sert le dernier
+  résultat qu'il a réellement obtenu (avec son horodatage réel), ou renvoie une liste vide accompagnée
+  d'un message d'erreur explicite — jamais de contenu inventé présenté comme réel.
+- `site/nginx.conf` proxifie `/api/` vers `news-api` en interne : le navigateur ne parle qu'au
+  portail, jamais directement à `news-api` (pas de port publié, pas de CORS à gérer).
