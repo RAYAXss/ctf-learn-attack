@@ -3,7 +3,68 @@
 
   var ICON_EXTERNAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 3H3v10h10v-3M9 3h4v4M12.5 3.5 7 9"/></svg>';
 
-  var state = { data: null, activeId: null, statuses: {} };
+  var state = { data: null, activeId: null, statuses: {}, progress: { solved: {} } };
+
+  var STORAGE_KEY = "polygone_progress_v1";
+
+  function loadProgress() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { solved: {} };
+      var parsed = JSON.parse(raw);
+      return { solved: parsed.solved || {} };
+    } catch (e) {
+      return { solved: {} };
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress));
+    } catch (e) { /* stockage indisponible (navigation privée...) : tant pis, pas de persistance */ }
+  }
+
+  function isSolved(id) {
+    return !!state.progress.solved[id];
+  }
+
+  function sha256Hex(text) {
+    var bytes = new TextEncoder().encode(text);
+    return crypto.subtle.digest("SHA-256", bytes).then(function (buf) {
+      var view = new Uint8Array(buf);
+      var hex = "";
+      for (var i = 0; i < view.length; i++) hex += view[i].toString(16).padStart(2, "0");
+      return hex;
+    });
+  }
+
+  function totalPoints() {
+    return state.data.postes.reduce(function (sum, p) { return sum + p.points; }, 0);
+  }
+
+  function currentScore() {
+    return state.data.postes.reduce(function (sum, p) {
+      return sum + (isSolved(p.id) ? p.points : 0);
+    }, 0);
+  }
+
+  function updateScoreDisplay() {
+    var scoreEl = document.getElementById("score-value");
+    var totalEl = document.getElementById("score-total");
+    if (!scoreEl) return;
+    scoreEl.textContent = currentScore();
+    totalEl.textContent = totalPoints();
+    var solvedCount = state.data.postes.filter(function (p) { return isSolved(p.id); }).length;
+    document.getElementById("score-count").textContent =
+      " (" + solvedCount + "/" + state.data.postes.length + " résolus)";
+  }
+
+  function markSidebarSolved(id) {
+    var btn = document.querySelector('.poste-item[data-id="' + id + '"]');
+    if (btn) btn.classList.add("solved");
+    var chip = document.querySelector('.mobile-nav .chip[data-id="' + id + '"]');
+    if (chip) chip.classList.add("solved");
+  }
 
   function el(tag, attrs, children) {
     var node = document.createElement(tag);
@@ -51,7 +112,10 @@
       var list = el("ul", { class: "poste-list" });
       group.items.forEach(function (p) {
         var item = el("li", {});
-        var btn = el("button", { class: "poste-item", type: "button", "data-id": p.id }, [
+        var btn = el("button", {
+          class: "poste-item" + (isSolved(p.id) ? " solved" : ""), type: "button", "data-id": p.id,
+        }, [
+          el("span", { class: "solved-badge" }, ["✓"]),
           p.app,
           el("span", { class: "led", id: "led-" + p.id }),
         ]);
@@ -68,7 +132,9 @@
     var nav = document.getElementById("mobile-nav");
     nav.innerHTML = "";
     state.data.postes.forEach(function (p) {
-      var chip = el("button", { class: "chip", type: "button", "data-id": p.id }, [p.app]);
+      var chip = el("button", {
+        class: "chip" + (isSolved(p.id) ? " solved" : ""), type: "button", "data-id": p.id,
+      }, [p.app]);
       chip.addEventListener("click", function () { selectPoste(p.id); });
       nav.appendChild(chip);
     });
@@ -192,6 +258,78 @@
     container.appendChild(svg);
   }
 
+  function buildFlagSection(p, onSolved) {
+    var section = el("div", { class: "flag-section" });
+
+    function renderSolvedState() {
+      section.innerHTML = "";
+      section.classList.add("solved");
+      section.appendChild(el("div", { class: "flag-title" }, ["Flag"]));
+      section.appendChild(el("div", { class: "flag-solved-msg" }, [
+        "✓ Résolu — " + p.points + " pts obtenus. Section Défense débloquée ci-dessous.",
+      ]));
+    }
+
+    if (isSolved(p.id)) {
+      renderSolvedState();
+      return section;
+    }
+
+    section.appendChild(el("div", { class: "flag-title" }, ["Soumettre le flag"]));
+    var row = el("div", { class: "flag-row" });
+    var input = el("input", {
+      class: "flag-input", type: "text", placeholder: "CTF{...}",
+      autocomplete: "off", spellcheck: "false",
+    });
+    var submitBtn = el("button", { class: "flag-submit", type: "button" }, ["Valider"]);
+    var feedback = el("div", { class: "flag-feedback" });
+    row.appendChild(input);
+    row.appendChild(submitBtn);
+    section.appendChild(row);
+    section.appendChild(feedback);
+
+    function submit() {
+      var val = input.value.trim();
+      if (!val) return;
+      submitBtn.disabled = true;
+      sha256Hex(val).then(function (hex) {
+        submitBtn.disabled = false;
+        if (hex === p.flagHash) {
+          state.progress.solved[p.id] = true;
+          saveProgress();
+          updateScoreDisplay();
+          markSidebarSolved(p.id);
+          renderSolvedState();
+          onSolved();
+        } else {
+          feedback.textContent = "Flag incorrect — réessaie.";
+          feedback.className = "flag-feedback bad";
+          input.select();
+        }
+      });
+    }
+    submitBtn.addEventListener("click", submit);
+    input.addEventListener("keydown", function (e) { if (e.key === "Enter") submit(); });
+
+    return section;
+  }
+
+  function buildDefenseSection(p) {
+    var section = el("div", { class: "defense-section" });
+    if (isSolved(p.id)) {
+      section.classList.add("unlocked");
+      section.appendChild(el("div", { class: "defense-body", html: p.defenseHtml }));
+      attachCopyButtons(section);
+    } else {
+      section.classList.add("locked");
+      section.appendChild(el("div", { class: "defense-lock-icon" }, ["\u{1F512}"]));
+      section.appendChild(el("div", { class: "defense-lock-msg" }, [
+        "Résous ce poste (flag correct) pour débloquer la section Défense.",
+      ]));
+    }
+    return section;
+  }
+
   function renderDossier(p) {
     var main = document.getElementById("main");
     main.style.setProperty("--cat-accent", catColor(p.category));
@@ -218,6 +356,14 @@
 
     main.appendChild(head);
 
+    var defenseSection = buildDefenseSection(p);
+    var flagSection = buildFlagSection(p, function () {
+      var fresh = buildDefenseSection(p);
+      defenseSection.replaceWith(fresh);
+      defenseSection = fresh;
+    });
+    main.appendChild(flagSection);
+
     if (p.diagram) {
       var diagSection = el("div", { class: "diagram-section" });
       diagSection.appendChild(el("div", { class: "diagram-title" }, ["Schéma de l'attaque"]));
@@ -230,6 +376,8 @@
     var body = el("div", { class: "dossier-body", html: p.html });
     main.appendChild(body);
     attachCopyButtons(body);
+
+    main.appendChild(defenseSection);
 
     main.scrollTop = 0;
   }
@@ -284,8 +432,10 @@
     .then(function (r) { return r.json(); })
     .then(function (data) {
       state.data = data;
+      state.progress = loadProgress();
       renderSidebar();
       renderMobileNav();
+      updateScoreDisplay();
       var fromHash = location.hash.replace("#", "");
       var startId = data.postes.some(function (p) { return p.id === fromHash; }) ? fromHash : data.postes[0].id;
       selectPoste(startId);

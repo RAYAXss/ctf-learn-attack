@@ -6,6 +6,7 @@ Génère site/assets/data.json à partir de courses/*.md pour le portail Polygon
     pip install markdown
     python3 site/build_data.py
 """
+import hashlib
 import json
 import os
 import markdown
@@ -16,6 +17,7 @@ ROOT = os.path.dirname(HERE)
 POSTES = [
     {
         "id": "sqli",
+        "flag": "CTF{uN10n_b4s3d_sql1_1s_f34rs0m3}",
         "category": "injection",
         "attack": "Injection SQL",
         "app": "La boutique bavarde",
@@ -35,6 +37,7 @@ POSTES = [
     },
     {
         "id": "xss",
+        "flag": "CTF{xss_c00k13_st34l1ng_w0rks}",
         "category": "injection",
         "attack": "Cross-Site Scripting",
         "app": "SecurePaste",
@@ -56,6 +59,7 @@ POSTES = [
     },
     {
         "id": "cmdi",
+        "flag": "CTF{c0mm4nd_1nj3ct10n_pwn3d}",
         "category": "injection",
         "attack": "Injection de commande",
         "app": "Ping Checker",
@@ -76,6 +80,7 @@ POSTES = [
     },
     {
         "id": "lfi",
+        "flag": "CTF{p4th_tr4v3rs4l_t0_th3_s3cr3t}",
         "category": "acces",
         "attack": "Path Traversal / LFI",
         "app": "Portail de documentation",
@@ -96,6 +101,7 @@ POSTES = [
     },
     {
         "id": "ssrf",
+        "flag": "CTF{ssrf_p1v0t_1nt0_th3_1nt3rn4l_n3tw0rk}",
         "category": "acces",
         "attack": "SSRF",
         "app": "Aperçu de lien",
@@ -116,6 +122,7 @@ POSTES = [
     },
     {
         "id": "idor",
+        "flag": "CTF{1d0r_1ds_4r3_n0t_s3cr3ts}",
         "category": "acces",
         "attack": "IDOR",
         "app": "Réseau Pro",
@@ -136,6 +143,7 @@ POSTES = [
     },
     {
         "id": "bruteforce",
+        "flag": "CTF{n0_r4t3_l1m1t_n0_mercy}",
         "category": "auth",
         "attack": "Brute force d'authentification",
         "app": "Intranet",
@@ -156,6 +164,7 @@ POSTES = [
     },
     {
         "id": "session",
+        "flag": "CTF{t4mp3r_my_c00k13_4nd_b3c0m3_4dm1n}",
         "category": "auth",
         "attack": "Attaques de session",
         "app": "Cookie maison",
@@ -184,6 +193,15 @@ CATEGORIES = {
 }
 
 
+def split_defense(text):
+    """Coupe le markdown en (cours, défense) sur le titre '## Défense'."""
+    marker = "\n## Défense"
+    idx = text.find(marker)
+    if idx == -1:
+        return text, ""
+    return text[:idx], text[idx + 1:]  # +1 saute le \n de tête, garde le ## Défense
+
+
 def main():
     md = markdown.Markdown(extensions=["fenced_code", "tables", "sane_lists"])
     out = []
@@ -193,10 +211,18 @@ def main():
         lines = text.split("\n")
         if lines and lines[0].startswith("# "):
             lines = lines[1:]  # on rend notre propre titre dans l'UI
+        course_md, defense_md = split_defense("\n".join(lines).strip())
+
         md.reset()
-        html = md.convert("\n".join(lines).strip())
+        html = md.convert(course_md.strip())
+        md.reset()
+        defense_html = md.convert(defense_md.strip()) if defense_md.strip() else ""
+
         entry = dict(p)
+        flag = entry.pop("flag")
+        entry["flagHash"] = hashlib.sha256(flag.strip().encode("utf-8")).hexdigest()
         entry["html"] = html
+        entry["defenseHtml"] = defense_html
         out.append(entry)
 
     data = {"categories": CATEGORIES, "postes": out}
