@@ -1,0 +1,1 @@
+Ce portail liste des pages statiques chargées via le paramètre ?page=

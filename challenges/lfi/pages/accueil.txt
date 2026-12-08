@@ -1,0 +1,2 @@
+Bienvenue sur le portail de documentation interne.
+Pages disponibles : accueil.txt, apropos.txt, contact.txt

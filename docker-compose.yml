@@ -1,0 +1,130 @@
+services:
+  # ---------------------------------------------------------------------
+  # Plateforme CTFd (scoreboard, challenges, flags)
+  # ---------------------------------------------------------------------
+  ctfd:
+    image: ctfd/ctfd:latest
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      - UPLOAD_PROVIDER=filesystem
+      - DATABASE_URL=mysql+pymysql://ctfd:ctfd@db/ctfd
+      - REDIS_URL=redis://cache:6379
+      - WORKERS=1
+      - LOG_FOLDER=/var/log/CTFd
+      - ACCESS_LOG=-
+      - ERROR_LOG=-
+      - REVERSE_PROXY=false
+    volumes:
+      - ctfd_logs:/var/log/CTFd
+      - ctfd_uploads:/var/uploads
+    depends_on:
+      - db
+      - cache
+
+  db:
+    image: mariadb:10.11
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD=ctfd
+      - MARIADB_USER=ctfd
+      - MARIADB_PASSWORD=ctfd
+      - MARIADB_DATABASE=ctfd
+    volumes:
+      - ctfd_db:/var/lib/mysql
+
+  cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - ctfd_redis:/data
+
+  # Remplit automatiquement CTFd (compte admin + les 8 challenges) au premier démarrage.
+  setup:
+    build: ./setup
+    environment:
+      - CTFD_URL=http://ctfd:8000
+      - CTFD_ADMIN_NAME=admin
+      - CTFD_ADMIN_EMAIL=admin@ctf.local
+      - CTFD_ADMIN_PASSWORD=ChangeMe123!
+      - CTFD_CTF_NAME=CTF Apprentissage - Attaques Web
+    depends_on:
+      - ctfd
+
+  # ---------------------------------------------------------------------
+  # Challenges vulnérables — un service par challenge, isolés entre eux.
+  # ---------------------------------------------------------------------
+  sqli:
+    build: ./challenges/sqli
+    restart: unless-stopped
+    ports:
+      - "5001:5000"
+
+  xss-web:
+    build: ./challenges/xss
+    restart: unless-stopped
+    ports:
+      - "5002:5000"
+
+  xss-bot:
+    build:
+      context: ./challenges/xss
+      dockerfile: Dockerfile.bot
+    restart: unless-stopped
+    environment:
+      - TARGET_URL=http://xss-web:5000
+    depends_on:
+      - xss-web
+
+  cmdi:
+    build: ./challenges/cmdi
+    restart: unless-stopped
+    ports:
+      - "5003:5000"
+
+  lfi:
+    build: ./challenges/lfi
+    restart: unless-stopped
+    ports:
+      - "5004:5000"
+
+  # SSRF : le service public est exposé, le service interne NE L'EST PAS
+  # (pas de "ports:") — il n'est joignable que depuis le réseau docker,
+  # exactement comme un vrai service d'administration interne.
+  ssrf-public:
+    build: ./challenges/ssrf-public
+    restart: unless-stopped
+    ports:
+      - "5005:5000"
+    depends_on:
+      - ssrf-internal
+
+  ssrf-internal:
+    build: ./challenges/ssrf-internal
+    restart: unless-stopped
+    # pas de "ports" ici : volontairement injoignable depuis le host.
+
+  idor:
+    build: ./challenges/idor
+    restart: unless-stopped
+    ports:
+      - "5006:5000"
+
+  bruteforce:
+    build: ./challenges/bruteforce
+    restart: unless-stopped
+    ports:
+      - "5007:5000"
+
+  session-cookie:
+    build: ./challenges/session
+    restart: unless-stopped
+    ports:
+      - "5008:5000"
+
+volumes:
+  ctfd_db:
+  ctfd_logs:
+  ctfd_uploads:
+  ctfd_redis:
