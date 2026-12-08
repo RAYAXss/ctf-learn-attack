@@ -1,4 +1,4 @@
-# Attaques de session / cookies
+# Le Sceau Falsifiable — Attaque de Session
 
 Challenge cible : **http://localhost:5008/** (cookie maison). Compte de test : `alice / alicepass123`.
 

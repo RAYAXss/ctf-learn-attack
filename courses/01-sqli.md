@@ -1,4 +1,4 @@
-# SQL Injection (SQLi) — In-Band
+# L'Échoppe Bavarde — Injection SQL (In-Band)
 
 Challenge cible : **http://localhost:5001/** (boutique). Formulaire de connexion sur `/`, recherche produit sur `/products?search=`.
 

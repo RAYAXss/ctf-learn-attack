@@ -1,4 +1,4 @@
-# Brute Force d'authentification
+# La Porte sans Verrou — Brute Force d'Authentification
 
 Challenge cible : **http://localhost:5007/** (Intranet). Wordlist fournie : `challenges/bruteforce/wordlist.txt` (154 mots de passe courants).
 

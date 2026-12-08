@@ -82,12 +82,22 @@
 
   function catColor(catId) {
     var c = state.data.categories[catId];
-    return c ? c.color : "#e8a33d";
+    return c ? c.color : "#c98a2c";
   }
 
   function catLabel(catId) {
     var c = state.data.categories[catId];
     return c ? c.label : catId;
+  }
+
+  function catIcon(catId) {
+    var c = state.data.categories[catId];
+    return c && c.icon ? c.icon : "";
+  }
+
+  function diffInfo(diffId) {
+    var d = state.data.difficulty && state.data.difficulty[diffId];
+    return d || { label: diffId || "Normal", color: "#c98a2c" };
   }
 
   function groupByCategory(postes) {
@@ -102,22 +112,28 @@
 
   function renderSidebar() {
     var sidebar = document.getElementById("sidebar");
-    sidebar.innerHTML = '<div class="sidebar-label">Index des postes</div>';
+    sidebar.innerHTML = '<div class="sidebar-label">Grimoire des quêtes</div>';
     groupByCategory(state.data.postes).forEach(function (group) {
       var wrap = el("div", { class: "cat-group" });
       wrap.appendChild(el("div", { class: "cat-head", style: "color:" + catColor(group.cat) }, [
         el("span", { class: "cat-dot", style: "background:" + catColor(group.cat) }),
-        catLabel(group.cat),
+        catIcon(group.cat) + " " + catLabel(group.cat),
       ]));
       var list = el("ul", { class: "poste-list" });
       group.items.forEach(function (p) {
         var item = el("li", {});
+        var diff = diffInfo(p.difficulty);
+        var main = el("span", { class: "poste-item-main" }, [
+          el("span", { class: "poste-item-name" }, [p.app]),
+          el("span", { class: "solved-badge" }, ["✓"]),
+          el("span", { class: "led", id: "led-" + p.id }),
+        ]);
         var btn = el("button", {
           class: "poste-item" + (isSolved(p.id) ? " solved" : ""), type: "button", "data-id": p.id,
+          style: "--diff-color:" + diff.color,
         }, [
-          el("span", { class: "solved-badge" }, ["✓"]),
-          p.app,
-          el("span", { class: "led", id: "led-" + p.id }),
+          main,
+          el("span", { class: "poste-item-attack" }, [p.attack]),
         ]);
         btn.addEventListener("click", function () { selectPoste(p.id); });
         item.appendChild(btn);
@@ -201,7 +217,7 @@
     });
 
     var defs = svgEl("defs", {});
-    [["arrowhead", "#5c9ec9"], ["arrowhead-bad", "#c9574f"]].forEach(function (m) {
+    [["arrowhead", "#7fae9c"], ["arrowhead-bad", "#b4432f"]].forEach(function (m) {
       var marker = svgEl("marker", {
         id: m[0], markerWidth: "8", markerHeight: "8",
         refX: "6", refY: "3", orient: "auto",
@@ -335,13 +351,19 @@
     main.style.setProperty("--cat-accent", catColor(p.category));
     main.innerHTML = "";
 
+    var diff = diffInfo(p.difficulty);
     var head = el("div", { class: "dossier-head" });
-    head.appendChild(el("div", { class: "cat-tag", style: "color:" + catColor(p.category) }, [
+    var tagRow = el("div", { class: "cat-tag-row" });
+    tagRow.appendChild(el("div", { class: "cat-tag", style: "color:" + catColor(p.category) }, [
       el("span", { class: "cat-dot", style: "background:" + catColor(p.category) }),
       catLabel(p.category),
     ]));
-    head.appendChild(el("h1", { class: "dossier-title" }, [p.attack]));
-    head.appendChild(el("p", { class: "dossier-app" }, [p.app]));
+    tagRow.appendChild(el("span", { class: "attack-pill" }, [p.attack]));
+    if (p.difficulty && p.difficulty !== "normal") {
+      tagRow.appendChild(el("span", { class: "diff-pill", style: "--pill-color:" + diff.color }, [diff.label]));
+    }
+    head.appendChild(tagRow);
+    head.appendChild(el("h1", { class: "dossier-title" }, [p.app]));
     head.appendChild(el("p", { class: "dossier-tagline" }, [p.tagline]));
 
     var row = el("div", { class: "target-row" });
@@ -350,7 +372,7 @@
     row.appendChild(el("span", { class: "target-points" }, [p.points + " pts"]));
     row.appendChild(el("span", { class: "spacer" }));
     var btn = el("a", { class: "attack-btn", href: "http://localhost:" + p.port, target: "_blank", rel: "noopener" }, []);
-    btn.innerHTML = "Attaquer ce poste " + ICON_EXTERNAL;
+    btn.innerHTML = "Partir en quête " + ICON_EXTERNAL;
     row.appendChild(btn);
     head.appendChild(row);
 

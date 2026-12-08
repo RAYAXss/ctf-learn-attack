@@ -1,4 +1,4 @@
-# Injection SQL — Blind Time-Based
+# Le Sablier de l'Alchimiste — Injection SQL (Blind Temporelle)
 
 Challenge cible : **http://localhost:5010/** (Vérificateur de coupon). Pas de compte requis.
 

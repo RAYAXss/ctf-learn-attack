@@ -1,4 +1,4 @@
-# Local File Inclusion (LFI) / Path Traversal
+# La Bibliothèque Interdite — LFI / Path Traversal
 
 Challenge cible : **http://localhost:5004/** (portail doc). Paramètre `?page=` lu directement sur le disque, sans validation.
 

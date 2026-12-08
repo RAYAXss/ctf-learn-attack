@@ -1,4 +1,4 @@
-# Injection NoSQL
+# Le Grimoire Sans Loi — Injection NoSQL
 
 Challenge cible : **http://localhost:5011/** (API nouvelle génération). API JSON pure, pas de formulaire HTML.
 

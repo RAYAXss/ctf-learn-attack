@@ -1,4 +1,4 @@
-# Insecure Direct Object Reference (IDOR)
+# Le Coffre du Voisin — IDOR
 
 Challenge cible : **http://localhost:5006/** (Réseau Pro). Compte de test : `alice / alicepass123`.
 

@@ -175,6 +175,80 @@ services:
     ports:
       - "5008:5000"
 
+  # ---------------------------------------------------------------------
+  # Variantes Facile / Difficile — IDOR, XSS, LFI, SSRF.
+  # ---------------------------------------------------------------------
+  idor-easy:
+    build: ./challenges/idor-easy
+    restart: unless-stopped
+    ports:
+      - "5012:5000"
+
+  idor-hard:
+    build: ./challenges/idor-hard
+    restart: unless-stopped
+    ports:
+      - "5013:5000"
+
+  xss-easy:
+    build: ./challenges/xss-easy
+    restart: unless-stopped
+    ports:
+      - "5014:5000"
+
+  xss-hard-web:
+    build: ./challenges/xss-hard
+    restart: unless-stopped
+    ports:
+      - "5015:5000"
+
+  xss-hard-bot:
+    build:
+      context: ./challenges/xss-hard
+      dockerfile: Dockerfile.bot
+    restart: unless-stopped
+    environment:
+      - TARGET_URL=http://xss-hard-web:5000
+    depends_on:
+      - xss-hard-web
+
+  lfi-easy:
+    build: ./challenges/lfi-easy
+    restart: unless-stopped
+    ports:
+      - "5016:5000"
+
+  lfi-hard:
+    build: ./challenges/lfi-hard
+    restart: unless-stopped
+    ports:
+      - "5017:5000"
+
+  ssrf-easy:
+    build: ./challenges/ssrf-easy
+    restart: unless-stopped
+    ports:
+      - "5018:5000"
+
+  # SSRF Difficile : le service interne répond sous son nom normal ET sous
+  # un alias réseau hérité ("legacy-api-gateway") que la liste noire du
+  # portier ne connaît pas -- aucun port publié vers le host, comme ssrf-internal.
+  ssrf-hard-internal:
+    build: ./challenges/ssrf-hard-internal
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - legacy-api-gateway
+
+  ssrf-hard:
+    build: ./challenges/ssrf-hard
+    restart: unless-stopped
+    ports:
+      - "5019:5000"
+    depends_on:
+      - ssrf-hard-internal
+
 volumes:
   ctfd_db:
   ctfd_logs:

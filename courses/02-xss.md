@@ -1,4 +1,4 @@
-# Cross-Site Scripting (XSS)
+# Le Parchemin Partagé — Cross-Site Scripting (XSS)
 
 Challenge cible : **http://localhost:5002/** (SecurePaste). `/paste/<id>` affiche le contenu brut, `/search?q=` réfléchit `q`, un bot admin relit les pastes signalés.
 

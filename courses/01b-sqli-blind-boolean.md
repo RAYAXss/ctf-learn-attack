@@ -1,4 +1,4 @@
-# Injection SQL — Blind Boolean-Based
+# Le Forgeron Silencieux — Injection SQL (Blind Booléenne)
 
 Challenge cible : **http://localhost:5009/** (Le Configurateur). Pas de compte requis.
 

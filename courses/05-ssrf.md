@@ -1,4 +1,4 @@
-# Server-Side Request Forgery (SSRF)
+# Le Héraut Naïf — SSRF (Server-Side Request Forgery)
 
 Challenge cible : **http://localhost:5005/** (Aperçu de lien). Il existe aussi un service `ssrf-internal`, **non exposé au host**, joignable uniquement depuis le réseau docker.
 
