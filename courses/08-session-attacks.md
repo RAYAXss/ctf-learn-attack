@@ -2,9 +2,26 @@
 
 Challenge cible : **http://localhost:5008/** (cookie maison). Compte de test : `alice / alicepass123`.
 
-## Comment ça marche
+## Résumé
 
-Après connexion, le serveur pose un cookie `token` qui est juste du JSON encodé en base64 (`{"user": "alice", "role": "user"}`), **sans aucune signature cryptographique**. Le serveur fait confiance à ce que le cookie dit, tel qu'il arrive. Si rien ne garantit son intégrité, le client (toi) peut le modifier.
+Après connexion, le serveur pose un cookie `token` qui est juste du JSON encodé en base64 (`{"user": "alice", "role": "user"}`), **sans aucune signature cryptographique**. Le serveur fait confiance à ce que le cookie dit, tel qu'il arrive. Si rien ne garantit son intégrité, le client (toi) peut le modifier — l'encodage n'est pas du chiffrement, juste une représentation.
+
+## Sous-types
+
+### Tampering de cookie non signé
+Le serveur stocke des données d'autorisation dans un cookie lisible et modifiable par le client, sans aucun mécanisme pour détecter une altération — exactement ce challenge. Décoder, modifier, réencoder suffit.
+
+### Vol de session (hijacking)
+Au lieu de forger un token, on vole celui d'une victime légitime (via XSS, un réseau non chiffré, un log qui fuite) et on le rejoue tel quel pour emprunter son identité — pas besoin de le comprendre ni de le modifier.
+
+### Fixation de session
+Le serveur accepte un identifiant de session fourni par l'attaquant AVANT l'authentification. L'attaquant piège la victime pour qu'elle se connecte avec cet id déjà connu de lui, puis l'utilise après coup — la victime s'authentifie, mais dans "la session de l'attaquant".
+
+### JWT alg=none / confusion d'algorithme
+Spécifique aux JWT signés : certaines bibliothèques mal configurées acceptent un token dont l'en-tête annonce `"alg":"none"`, sans signature à vérifier. Variante : confusion RS256 ↔ HS256 quand le serveur vérifie les deux types avec la même clé.
+
+### Secret JWT faible
+Le token EST signé (HS256), mais avec une clé secrète trop simple ou devinable — on la retrouve hors-ligne par brute force (`hashcat`), puis on signe n'importe quel faux token avec.
 
 ## 1. Lire son propre cookie
 
@@ -67,8 +84,18 @@ jwt_tool.py <token> -T                 # explorer/modifier un JWT interactivemen
 
 Si l'id de session est prévisible (compteur, hash d'infos connues comme l'email+date), on peut parfois **calculer** l'id de session d'un autre utilisateur plutôt que le voler. Ou si le serveur accepte un id de session fourni par l'attaquant avant la connexion (fixation), on peut piéger la victime pour qu'elle se connecte avec CET id, que l'attaquant connaît déjà.
 
-## À retenir pour se défendre
+## Défense
 
-- Toute donnée d'autorisation côté client doit être **signée** (JWT signé, `flask.session` avec `SECRET_KEY` fort) ou mieux, stockée côté serveur (session opaque + lookup en base/redis).
-- Ne jamais faire confiance à un champ "role"/"admin" venant du client sans vérification serveur indépendante.
-- Cookies `HttpOnly` + `Secure` + `SameSite=Strict/Lax`.
+- Toute donnée d'autorisation côté client doit être **signée** — la correction du challenge serait d'utiliser les sessions Flask standard plutôt qu'un cookie maison :
+
+```python
+from flask import session
+app.secret_key = os.environ["SECRET_KEY"]  # fort, et JAMAIS codé en dur
+session["user"] = username
+session["role"] = "user"  # Flask signe automatiquement tout le contenu de session[]
+```
+
+- Ou mieux, une session opaque : seul un identifiant aléatoire part côté client, toutes les données (dont le rôle) restent en base/redis côté serveur — même une signature cassée ne révèle rien.
+- Ne jamais faire confiance à un champ `"role"`/`"admin"` venant du client sans vérification serveur indépendante, signature ou pas.
+- Cookies `HttpOnly` (bloque le vol via JS/XSS) + `Secure` (jamais en clair) + `SameSite=Strict/Lax` (limite le rejeu cross-site).
+- Pour les JWT : forcer l'algorithme attendu explicitement à la vérification (jamais laisser le token dicter son propre `alg`), secret long et aléatoire, rotation régulière.

@@ -23,6 +23,15 @@ POSTES = [
         "port": 5001,
         "points": 100,
         "course": "01-sqli.md",
+        "diagram": {
+            "actors": ["Attaquant", "Appli boutique", "Base SQLite"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "username: admin' OR '1'='1' --", "bad": True},
+                {"type": "arrow", "from": 1, "to": 2, "label": "SELECT ... WHERE username='admin' OR '1'='1' --' ...", "bad": True},
+                {"type": "arrow", "from": 2, "to": 1, "label": "renvoie TOUTES les lignes de users"},
+                {"type": "arrow", "from": 1, "to": 0, "label": "connecté comme admin, sans mot de passe", "bad": True},
+            ],
+        },
     },
     {
         "id": "xss",
@@ -33,6 +42,17 @@ POSTES = [
         "port": 5002,
         "points": 150,
         "course": "02-xss.md",
+        "diagram": {
+            "actors": ["Attaquant", "SecurePaste", "Bot admin"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "colle un paste avec <script>...</script>", "bad": True},
+                {"type": "arrow", "from": 0, "to": 1, "label": "signale le paste à l'admin"},
+                {"type": "arrow", "from": 1, "to": 2, "label": "l'admin ouvre le paste signalé"},
+                {"type": "note", "at": 2, "label": "le script s'exécute avec le cookie de l'admin", "bad": True},
+                {"type": "arrow", "from": 2, "to": 1, "label": "requête /collect?c=cookie_admin", "bad": True},
+                {"type": "arrow", "from": 1, "to": 0, "label": "cookie admin visible sur /leaks", "bad": True},
+            ],
+        },
     },
     {
         "id": "cmdi",
@@ -43,6 +63,16 @@ POSTES = [
         "port": 5003,
         "points": 150,
         "course": "03-command-injection.md",
+        "diagram": {
+            "actors": ["Attaquant", "Ping Checker", "Shell système"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "host = 8.8.8.8; cat /flag.txt", "bad": True},
+                {"type": "arrow", "from": 1, "to": 2, "label": "ping -c 1 8.8.8.8; cat /flag.txt", "bad": True},
+                {"type": "note", "at": 2, "label": "le shell exécute LES DEUX commandes", "bad": True},
+                {"type": "arrow", "from": 2, "to": 1, "label": "sortie de ping + sortie de cat"},
+                {"type": "arrow", "from": 1, "to": 0, "label": "contenu de /flag.txt affiché", "bad": True},
+            ],
+        },
     },
     {
         "id": "lfi",
@@ -53,6 +83,16 @@ POSTES = [
         "port": 5004,
         "points": 100,
         "course": "04-lfi-path-traversal.md",
+        "diagram": {
+            "actors": ["Attaquant", "Portail doc", "Système de fichiers"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "?page=../secret/flag.txt", "bad": True},
+                {"type": "arrow", "from": 1, "to": 2, "label": "open('/app/pages/../secret/flag.txt')", "bad": True},
+                {"type": "note", "at": 2, "label": "le chemin remonte hors de /app/pages", "bad": True},
+                {"type": "arrow", "from": 2, "to": 1, "label": "contenu de flag.txt"},
+                {"type": "arrow", "from": 1, "to": 0, "label": "flag affiché dans la page", "bad": True},
+            ],
+        },
     },
     {
         "id": "ssrf",
@@ -63,6 +103,16 @@ POSTES = [
         "port": 5005,
         "points": 200,
         "course": "05-ssrf.md",
+        "diagram": {
+            "actors": ["Attaquant", "Aperçu de lien", "Service interne"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "?url=http://ssrf-internal:5000/internal/flag", "bad": True},
+                {"type": "note", "at": 1, "label": "ce serveur, lui, a accès au réseau interne"},
+                {"type": "arrow", "from": 1, "to": 2, "label": "requête sortante vers le réseau docker", "bad": True},
+                {"type": "arrow", "from": 2, "to": 1, "label": "JSON { flag: ... }"},
+                {"type": "arrow", "from": 1, "to": 0, "label": "le flag apparaît dans la réponse", "bad": True},
+            ],
+        },
     },
     {
         "id": "idor",
@@ -73,6 +123,16 @@ POSTES = [
         "port": 5006,
         "points": 100,
         "course": "06-idor.md",
+        "diagram": {
+            "actors": ["Attaquant (Alice, id=2)", "API Réseau Pro"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "GET /api/user/2/profile (son propre profil)"},
+                {"type": "arrow", "from": 1, "to": 0, "label": "profil d'Alice renvoyé"},
+                {"type": "arrow", "from": 0, "to": 1, "label": "GET /api/user/1337/profile (id d'un autre)", "bad": True},
+                {"type": "note", "at": 1, "label": "vérifie \"connecté ?\", jamais \"propriétaire ?\"", "bad": True},
+                {"type": "arrow", "from": 1, "to": 0, "label": "profil admin renvoyé quand même", "bad": True},
+            ],
+        },
     },
     {
         "id": "bruteforce",
@@ -83,6 +143,16 @@ POSTES = [
         "port": 5007,
         "points": 100,
         "course": "07-auth-bruteforce.md",
+        "diagram": {
+            "actors": ["Attaquant (script)", "Intranet"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "essai #1 : admin / 123456"},
+                {"type": "arrow", "from": 1, "to": 0, "label": "\"Mot de passe incorrect\""},
+                {"type": "note", "at": 0, "label": "... 86 essais de plus, aucune limite, aucun délai ...", "bad": True},
+                {"type": "arrow", "from": 0, "to": 1, "label": "essai #88 : admin / dolphin99", "bad": True},
+                {"type": "arrow", "from": 1, "to": 0, "label": "connecté — flag affiché", "bad": True},
+            ],
+        },
     },
     {
         "id": "session",
@@ -93,6 +163,17 @@ POSTES = [
         "port": 5008,
         "points": 150,
         "course": "08-session-attacks.md",
+        "diagram": {
+            "actors": ["Attaquant (Alice)", "Cookie maison"],
+            "steps": [
+                {"type": "arrow", "from": 0, "to": 1, "label": "connexion normale (alice / alicepass123)"},
+                {"type": "arrow", "from": 1, "to": 0, "label": "token = base64({\"user\":\"alice\",\"role\":\"user\"})"},
+                {"type": "note", "at": 0, "label": "décode, change role en \"admin\", réencode", "bad": True},
+                {"type": "arrow", "from": 0, "to": 1, "label": "GET /admin avec le cookie modifié", "bad": True},
+                {"type": "note", "at": 1, "label": "aucune signature à vérifier -> accepté", "bad": True},
+                {"type": "arrow", "from": 1, "to": 0, "label": "accès admin + flag", "bad": True},
+            ],
+        },
     },
 ]
 

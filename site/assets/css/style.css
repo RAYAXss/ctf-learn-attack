@@ -310,6 +310,85 @@ a { color: inherit; }
 .attack-btn:hover { filter: brightness(1.08); }
 .attack-btn svg { width: 13px; height: 13px; }
 
+/* ---------- Diagramme SVG de l'attaque ---------- */
+
+.diagram-section {
+  max-width: 760px;
+  margin: 28px 0 8px;
+  padding: 18px 20px 10px;
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.diagram-title {
+  font-family: "Plex Cond", sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.diagram-mount { width: 100%; }
+
+.diagram-svg { width: 100%; height: auto; display: block; overflow: visible; font-family: "Plex Sans", sans-serif; }
+
+.diagram-lifeline { stroke: var(--line); stroke-width: 1.5; }
+
+.diagram-arrow { stroke: var(--steel); stroke-width: 1.6; }
+.diagram-arrow.bad { stroke: var(--offline); }
+
+.diagram-actor {
+  font-family: "Plex Cond", sans-serif;
+  font-weight: 600;
+  font-size: 11.5px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--paper);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diagram-label {
+  font-family: "Plex Mono", monospace;
+  font-size: 10.5px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: center;
+  padding: 0 4px;
+  word-break: break-word;
+}
+.diagram-label.bad { color: var(--offline); }
+
+.diagram-note {
+  font-family: "Plex Sans", sans-serif;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--faint);
+  text-align: center;
+  font-style: italic;
+  background: var(--panel);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100% - 4px);
+}
+.diagram-note.bad { color: var(--offline); border-color: var(--offline); }
+
+@media (max-width: 860px) {
+  .diagram-section { padding: 14px 12px 8px; }
+}
+
 /* ---------- Dossier body (rendered course markdown) ---------- */
 
 .dossier-body { max-width: 760px; }
