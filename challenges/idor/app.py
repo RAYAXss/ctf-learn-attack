@@ -13,6 +13,10 @@ app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-secret-not-for-prod")
 FLAG = os.environ.get("FLAG", "CTF{1d0r_1ds_4r3_n0t_s3cr3ts}")
 
+ROBOTS_TXT = """User-agent: *
+Disallow: /api/user/
+"""
+
 USERS = {
     2: {"username": "alice", "password": "alicepass123", "bio": "Pentester en herbe", "notes": "RAS"},
     3: {"username": "bob", "password": "bobpass123", "bio": "Dev backend", "notes": "RAS"},
@@ -43,6 +47,11 @@ fetch('/api/user/{{ user_id }}/profile').then(r => r.json()).then(d => {
 });
 </script>
 """
+
+
+@app.route("/robots.txt")
+def robots():
+    return ROBOTS_TXT, 200, {"Content-Type": "text/plain"}
 
 
 @app.route("/", methods=["GET", "POST"])

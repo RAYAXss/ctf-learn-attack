@@ -79,6 +79,29 @@ hydra -l root -P wordlist.txt ssh://CIBLE
 # (souvent bien plus efficace qu'un bruteforce "pur" car les gens réutilisent leurs mots de passe)
 ```
 
+## 6. Codes HTTP : ce qu'ils présagent en reconnaissance
+
+Ce challenge répond toujours en 200 OK (le message d'erreur est dans le corps HTML), mais en vrai,
+beaucoup d'API renvoient des codes HTTP différents selon la situation — et ces codes sont une mine
+d'informations pour la suite de l'attaque, avant même de lire le corps de la réponse :
+
+| Code | Signification | Ce que ça présage | Étape suivante |
+|---|---|---|---|
+| **401** Unauthorized | Authentification absente ou invalide — tu n'es *pas reconnu* comme quelqu'un | L'endpoint existe et attend des identifiants (header `Authorization`, cookie de session, token) | Essayer des identifiants par défaut, un brute force ciblé, vérifier si un token volé/expiré traîne |
+| **403** Forbidden | Tu ES identifié (ou l'accès est refusé qu'importe qui tu es), mais refusé quand même | L'endpoint existe, la ressource existe, mais une règle d'autorisation bloque — souvent un rôle insuffisant | Chercher une élévation de privilège (IDOR, rôle à changer — voir le cours IDOR), ou un contournement de filtre IP/User-Agent |
+| **404** Not Found | Rien à cette adresse (ou volontairement maquillé en 404 pour ne rien révéler) | Soit le chemin est faux, soit l'appli masque délibérément l'existence d'une ressource protégée | Fuzzer les chemins voisins (`ffuf`, `gobuster`), vérifier la casse, les extensions, les méthodes HTTP |
+| **429** Too Many Requests | Rate limiting déclenché (voir Défense ci-dessous) | L'appli a enfin mis en place une protection anti-bruteforce | Ralentir, distribuer les requêtes sur plusieurs IP/sessions, ou chercher un autre endpoint non protégé qui mène au même résultat |
+
+Le piège classique : confondre 401 et 403. Un 401 dit "je ne sais pas qui tu es" (reconnexion
+possible). Un 403 dit "je sais qui tu es (ou je m'en fiche), et c'est non" (il faut changer de
+compte/rôle, pas juste se reconnecter). Sur ce challenge, teste la différence toi-même :
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:5007/api/admin 2>/dev/null
+# (cet endpoint n'existe pas sur ce challenge précis — exercice de lecture de codes,
+#  pas d'exploitation ; regarde plutôt le poste IDOR pour un vrai exemple de 401 vs 403)
+```
+
 ## Défense
 
 - Limiter le nombre de tentatives (rate limiting) par IP ET par compte — la correction du challenge serait :

@@ -1,10 +1,31 @@
 [
   {
-    "name": "SQLi - La boutique bavarde",
+    "name": "SQLi In-Band - La boutique bavarde",
     "category": "Web - Injection",
     "value": 100,
     "flag": "CTF{uN10n_b4s3d_sql1_1s_f34rs0m3}",
-    "description": "La boutique **http://localhost:5001/** construit ses requêtes SQL par simple concaténation de texte. Le formulaire de connexion ET la recherche de produits (`?search=`) sont vulnérables.\n\nCours complet (identification, error-based, blind boolean, blind time, contournement de filtres) : `courses/01-sqli.md`\n\nObjectif : récupérer le flag (table `secrets`, ou en se connectant en admin)."
+    "description": "La boutique **http://localhost:5001/** construit ses requêtes SQL par simple concaténation de texte, et affiche directement les erreurs SQL. Le formulaire de connexion ET la recherche de produits (`?search=`) sont vulnérables.\n\nCours complet (error-based, UNION-based, contournement de filtres) : `courses/01-sqli.md`\n\nObjectif : récupérer le flag (table `secrets`, ou en se connectant en admin)."
+  },
+  {
+    "name": "SQLi Blind Boolean - Le Configurateur",
+    "category": "Web - Injection",
+    "value": 150,
+    "flag": "CTF{bo0l34n_or4cl3_on3_b1t_4t_4_t1m3}",
+    "description": "**http://localhost:5009/** ne renvoie jamais d'erreur ni de contenu réfléchi : seulement \"Disponible\" ou \"Indisponible\" (`?sku=`). C'est un oracle booléen pur.\n\nCours complet : `courses/01b-sqli-blind-boolean.md`\n\nObjectif : extraire le flag caractère par caractère via des conditions SQL injectées dans `sku`."
+  },
+  {
+    "name": "SQLi Blind Time - Verificateur de coupon",
+    "category": "Web - Injection",
+    "value": 200,
+    "flag": "CTF{t1m3_b4s3d_bl1nd_p4t13nc3_1s_4_v1rtu3}",
+    "description": "**http://localhost:5010/** renvoie TOUJOURS exactement la meme reponse (`?code=`), quel que soit le resultat de la requete SQL executee derriere. Seul le delai de reponse fuit de l'information.\n\nCours complet : `courses/01c-sqli-blind-time.md`\n\nObjectif : extraire le flag caractere par caractere via des conditions `SLEEP()` injectees dans `code`."
+  },
+  {
+    "name": "NoSQL Injection - API nouvelle generation",
+    "category": "Web - Injection",
+    "value": 150,
+    "flag": "CTF{n0sql_0p3r4t0r_1nj3ct10n_byp4ss3d_4uth}",
+    "description": "**http://localhost:5011/** est une API JSON (MongoDB) : POST /api/login avec {\"username\",\"password\"}. Le type des valeurs recues n'est jamais verifie.\n\nCours complet : `courses/01d-sqli-nosql-injection.md`\n\nObjectif : envoyer un objet MongoDB (ex: {\"$ne\": null}) a la place d'une chaine pour contourner l'authentification, puis utiliser le token sur /api/admin."
   },
   {
     "name": "XSS - SecurePaste",

@@ -14,6 +14,16 @@ USERS = {
     "support": "support123",
 }
 
+ROBOTS_TXT = """User-agent: *
+Disallow: /backup-login
+Disallow: /old-intranet
+"""
+
+
+@app.route("/robots.txt")
+def robots():
+    return ROBOTS_TXT, 200, {"Content-Type": "text/plain"}
+
 PAGE = """
 <!doctype html><title>Intranet</title>
 <h2>Connexion Intranet</h2>

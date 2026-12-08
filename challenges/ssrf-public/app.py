@@ -10,6 +10,17 @@ from flask import Flask, request, render_template_string
 
 app = Flask(__name__)
 
+ROBOTS_TXT = """User-agent: *
+Disallow: /?url=http://ssrf-internal:5000/
+Disallow: /internal-status
+"""
+
+
+@app.route("/robots.txt")
+def robots():
+    return ROBOTS_TXT, 200, {"Content-Type": "text/plain"}
+
+
 PAGE = """
 <!doctype html><title>Aperçu de lien</title>
 <h2>Aperçu de lien</h2>

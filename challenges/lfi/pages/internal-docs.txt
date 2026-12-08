@@ -1,0 +1,7 @@
+Note interne — a ne pas indexer par les moteurs de recherche.
+
+Rappel pour l'equipe : le dossier des pages publiques (pages/) et le dossier des
+secrets (secret/) sont tous les deux juste a cote, dans /app/. On a bloque
+/secret/ dans robots.txt par precaution, mais ca ne protege evidemment rien
+cote serveur -- un simple ../secret/flag.txt depuis le parametre ?page=
+suffit a y acceder. A corriger avant la mise en prod !

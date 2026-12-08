@@ -90,7 +90,36 @@ php://input                                              # injecter du contenu v
 data://text/plain,<?php system('id');?>                  # si allow_url_include=On
 ```
 
-## 5. Outils
+## 5. Reconnaissance : robots.txt et codes HTTP
+
+Avant même de chercher une faille, regarde toujours `robots.txt` — il liste les chemins que le
+site ne veut pas voir indexés par Google, ce qui en dit souvent long sur sa structure interne :
+
+```bash
+curl -s http://localhost:5004/robots.txt
+```
+
+Sur ce challenge, il révèle l'existence d'une page "interne" (`internal-docs.txt`) ET la position
+relative du dossier secret par rapport au dossier public (`../secret/`) — littéralement le chemin
+de traversal à utiliser, offert en clair. En vrai, ce genre de fuite est fréquent : une entrée
+`Disallow` écrite avec de bonnes intentions ("cache ça aux moteurs de recherche") révèle au
+contraire son existence à quiconque regarde — `robots.txt` ne protège jamais rien, il indique juste.
+
+Sur ce challenge précis, **le code HTTP ne t'aide pas** : l'application répond toujours `200 OK`,
+qu'un fichier existe ou non — seul le texte du corps change (`Erreur: [Errno 2] No such file...`
+vs le contenu réel). C'est une leçon en soi : certaines applications masquent systématiquement les
+vrais codes d'erreur, et tu dois alors fuzzer en comparant le **contenu** de la réponse (ou sa
+taille), pas son statut HTTP — exactement ce que fait l'option `-fr`/`-fc` de `ffuf` plus bas.
+
+Sur une cible réelle, les codes comptent en revanche énormément :
+
+| Code observé | Ce que ça présage | Étape suivante |
+|---|---|---|
+| **200** | Le fichier existe et est lisible avec le chemin donné | Continuer à remonter les dossiers (`../`) depuis ce point de départ confirmé |
+| **404** | Le fichier ou le chemin n'existe pas à cet endroit précis (ou l'appli le maquille volontairement en 404) | Essayer une autre profondeur de `../`, un autre nom de fichier |
+| **403** | Le fichier existe mais les permissions du process serveur ne permettent pas de le lire | Chercher un autre fichier lisible par ce compte, ou une faute de configuration de permissions (trop souvent, tout est lisible par "others") |
+
+## 6. Outils
 
 ```bash
 # ffuf pour fuzzer les niveaux de traversal et les fichiers cibles

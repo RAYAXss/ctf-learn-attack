@@ -1,9 +1,10 @@
 # CTF Apprentissage - Attaques Web
 
-Plateforme CTF auto-hébergée, basée sur [CTFd](https://ctfd.io/), avec 8 applications volontairement
-vulnérables (une par attaque) et un portail d'entraînement ("Polygone") : cours détaillé par attaque
-(résumé, sous-types, schéma de l'attaque, commandes concrètes), soumission de flag avec score et
-déblocage d'une section Défense, et un onglet Actus sécu (flux CISA KEV en direct).
+Plateforme CTF auto-hébergée, basée sur [CTFd](https://ctfd.io/), avec 11 applications volontairement
+vulnérables (dont 4 variantes d'injection SQL : in-band, blind boolean, blind time, NoSQL) et un
+portail d'entraînement ("Polygone") : cours détaillé par attaque (résumé, sous-types, schéma de
+l'attaque, commandes concrètes), soumission de flag avec score et déblocage d'une section Défense, et
+un onglet Actus sécu (flux CISA KEV en direct).
 
 > ⚠️ **Usage local uniquement.** Toutes les applications de ce dépôt sont **volontairement
 > vulnérables**. Ne jamais les exposer sur Internet ni sur un réseau partagé : lance-les
@@ -13,7 +14,7 @@ déblocage d'une section Défense, et un onglet Actus sécu (flux CISA KEV en di
 
 | # | Attaque | Challenge | Port | Cours |
 |---|---|---|---|---|
-| 1 | SQL Injection | Boutique bavarde | http://localhost:5001 | `courses/01-sqli.md` |
+| 1 | SQLi — In-Band | Boutique bavarde | http://localhost:5001 | `courses/01-sqli.md` |
 | 2 | XSS (stocké/réfléchi) | SecurePaste | http://localhost:5002 | `courses/02-xss.md` |
 | 3 | Command Injection | Ping Checker | http://localhost:5003 | `courses/03-command-injection.md` |
 | 4 | LFI / Path Traversal | Portail de documentation | http://localhost:5004 | `courses/04-lfi-path-traversal.md` |
@@ -21,15 +22,23 @@ déblocage d'une section Défense, et un onglet Actus sécu (flux CISA KEV en di
 | 6 | IDOR | Réseau Pro | http://localhost:5006 | `courses/06-idor.md` |
 | 7 | Brute force d'auth | Intranet | http://localhost:5007 | `courses/07-auth-bruteforce.md` |
 | 8 | Attaques de session/cookie | Cookie maison | http://localhost:5008 | `courses/08-session-attacks.md` |
+| 9 | SQLi — Blind Boolean | Le Configurateur | http://localhost:5009 | `courses/01b-sqli-blind-boolean.md` |
+| 10 | SQLi — Blind Time | Vérificateur de coupon | http://localhost:5010 | `courses/01c-sqli-blind-time.md` |
+| 11 | SQLi — NoSQL Injection | API nouvelle génération | http://localhost:5011 | `courses/01d-sqli-nosql-injection.md` |
 
 Chaque challenge a son propre flag, et un service `setup` crée automatiquement le compte admin CTFd
-et importe les 8 challenges (catégorie, description, flag) au premier démarrage.
+et importe les 11 challenges (catégorie, description, flag) au premier démarrage. Score total du
+portail : 1550 points.
+
+Plusieurs challenges (LFI, IDOR, brute force, SSRF public) exposent aussi un `robots.txt` réaliste,
+et certains cours (brute force, IDOR, LFI) expliquent ce que présagent les codes HTTP 401/403/404/429
+rencontrés pendant la reconnaissance.
 
 ## Prérequis
 
 - Docker + Docker Compose (v2, commande `docker compose`).
-- ~4 Go de RAM disponibles (CTFd + MariaDB + Redis + 10 petits conteneurs + un conteneur avec
-  navigateur headless pour le bot XSS).
+- ~4 Go de RAM disponibles (CTFd + MariaDB + Redis + 13 petits conteneurs, dont un MongoDB pour le
+  challenge NoSQL, + un conteneur avec navigateur headless pour le bot XSS).
 - `curl`, et idéalement `sqlmap`, `hydra`, `ffuf` installés sur ta machine pour suivre les cours
   (pas obligatoire pour CTFd lui-même, uniquement pour attaquer les challenges).
 
@@ -50,7 +59,7 @@ docker compose logs -f setup
 
 Une fois que `setup` affiche `Import terminé.`, va sur :
 
-- **Polygone (portail des postes)** : http://localhost:8080 — la page d'entrée : liste des 8 postes
+- **Polygone (portail des postes)** : http://localhost:8080 — la page d'entrée : liste des 11 postes
   groupés par catégorie, cours complet pour chacun (résumé, sous-types de l'attaque, schéma de
   séquence, commandes copiables en un clic), soumission de flag avec score global et déblocage de
   la section Défense une fois le flag trouvé, lien direct vers le challenge, indicateur d'état en
@@ -59,7 +68,7 @@ Une fois que `setup` affiche `Import terminé.`, va sur :
 - **CTFd (scoreboard + challenges)** : http://localhost:8000
   - Compte admin créé automatiquement : `admin@ctf.local` / `ChangeMe123!` (change-le après connexion)
   - Crée-toi un compte joueur normal (bouton "Register") pour soumettre les flags et suivre ton score.
-- **Les 8 challenges** : voir le tableau ci-dessus (accès direct, pas besoin d'être connecté à CTFd).
+- **Les 11 challenges** : voir le tableau ci-dessus (accès direct, pas besoin d'être connecté à CTFd).
 - **Les cours** : dossier `courses/`, un fichier Markdown par attaque (même contenu que sur le portail,
   utile si tu préfères les lire directement dans le dépôt).
 
@@ -93,7 +102,7 @@ docker compose down -v         # arrête tout ET supprime les volumes (repart à
 ## Structure du dépôt
 
 ```
-docker-compose.yml       # orchestration : portail + CTFd + MariaDB + Redis + 8 challenges + bot XSS + news-api + import auto
+docker-compose.yml       # orchestration : portail + CTFd + MariaDB + Redis + 11 challenges + MongoDB + bot XSS + news-api + import auto
 site/                    # portail "Polygone" (page d'accueil statique, servie par nginx sur :8080)
   index.html
   nginx.conf             # sert site/ et proxifie /api/ vers news-api (même origine, pas de CORS)
@@ -103,7 +112,10 @@ site/                    # portail "Polygone" (page d'accueil statique, servie p
 courses/                 # 1 cheatsheet Markdown par attaque (résumé, sous-types, commandes, défense)
 news-api/                # micro-service Flask : flux CISA KEV normalisé pour l'onglet Actus sécu
 challenges/
-  sqli/                  # boutique vulnérable à l'injection SQL
+  sqli/                  # boutique vulnérable à l'injection SQL (in-band)
+  sqli-blind-bool/       # configurateur vulnérable au SQLi blind boolean-based
+  sqli-blind-time/       # vérificateur de coupon vulnérable au SQLi blind time-based
+  sqli-nosql/            # API MongoDB vulnérable à l'injection d'opérateur NoSQL ($ne)
   xss/                   # pastebin (XSS stocké/réfléchi) + bot admin Playwright qui se fait voler un cookie
   cmdi/                  # ping checker vulnérable à l'injection de commande
   lfi/                   # portail de pages vulnérable au path traversal
@@ -112,7 +124,7 @@ challenges/
   idor/                  # mini réseau social, IDOR sur /api/user/<id>/profile
   bruteforce/            # login sans rate-limit + wordlist.txt fournie
   session/               # cookie de session non signé, modifiable côté client
-setup/                   # script qui configure CTFd et importe les 8 challenges via son API
+setup/                   # script qui configure CTFd et importe les 11 challenges via son API
 ```
 
 ## Ajouter un challenge

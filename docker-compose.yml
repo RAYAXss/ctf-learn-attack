@@ -85,6 +85,34 @@ services:
     ports:
       - "5001:5000"
 
+  sqli-blind-bool:
+    build: ./challenges/sqli-blind-bool
+    restart: unless-stopped
+    ports:
+      - "5009:5000"
+
+  sqli-blind-time:
+    build: ./challenges/sqli-blind-time
+    restart: unless-stopped
+    ports:
+      - "5010:5000"
+
+  # MongoDB dédié au challenge d'injection NoSQL — pas de port publié, uniquement
+  # joignable depuis sqli-nosql sur le réseau docker interne.
+  mongo-nosql:
+    image: mongo:7
+    restart: unless-stopped
+
+  sqli-nosql:
+    build: ./challenges/sqli-nosql
+    restart: unless-stopped
+    ports:
+      - "5011:5000"
+    environment:
+      - MONGO_URL=mongodb://mongo-nosql:27017
+    depends_on:
+      - mongo-nosql
+
   xss-web:
     build: ./challenges/xss
     restart: unless-stopped

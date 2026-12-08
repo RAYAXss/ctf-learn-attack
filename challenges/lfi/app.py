@@ -10,6 +10,18 @@ from flask import Flask, request, render_template_string
 app = Flask(__name__)
 PAGES_DIR = "/app/pages"
 
+ROBOTS_TXT = """User-agent: *
+Disallow: /?page=internal-docs.txt
+Disallow: /?page=archive/
+Disallow: /?page=../secret/
+"""
+
+
+@app.route("/robots.txt")
+def robots():
+    return ROBOTS_TXT, 200, {"Content-Type": "text/plain"}
+
+
 PAGE = """
 <!doctype html><title>Portail de documentation</title>
 <h2>Portail de documentation</h2>
