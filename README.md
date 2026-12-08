@@ -48,19 +48,24 @@ docker compose logs -f setup
 
 Une fois que `setup` affiche `Import terminé.`, va sur :
 
+- **Polygone (portail des postes)** : http://localhost:8080 — la page d'entrée : liste des 8 postes
+  groupés par catégorie, cours complet affiché pour chacun avec commandes copiables en un clic, lien
+  direct vers le challenge et indicateur d'état en temps réel (poste accessible ou non).
 - **CTFd (scoreboard + challenges)** : http://localhost:8000
   - Compte admin créé automatiquement : `admin@ctf.local` / `ChangeMe123!` (change-le après connexion)
   - Crée-toi un compte joueur normal (bouton "Register") pour soumettre les flags et suivre ton score.
 - **Les 8 challenges** : voir le tableau ci-dessus (accès direct, pas besoin d'être connecté à CTFd).
-- **Les cours** : dossier `courses/`, un fichier Markdown par attaque — à lire avant ou pendant
-  chaque challenge, ils contiennent les commandes prêtes à copier-coller.
+- **Les cours** : dossier `courses/`, un fichier Markdown par attaque (même contenu que sur le portail,
+  utile si tu préfères les lire directement dans le dépôt).
 
 ## Comment travailler
 
-1. Ouvre le cours de l'attaque (`courses/0X-....md`) : il explique le principe en 2-3 phrases puis
-   donne les commandes à essayer, dans l'ordre, directement adaptées au challenge.
-2. Attaque le challenge correspondant (URL dans le tableau).
-3. Une fois le flag trouvé, soumets-le dans CTFd (http://localhost:8000) sur le challenge correspondant
+1. Ouvre le portail (http://localhost:8080), choisis un poste dans l'index à gauche (groupé par
+   catégorie : Injection, Accès & réseau, Authentification).
+2. Lis le cours affiché : il explique le principe en 2-3 phrases puis donne les commandes à essayer,
+   dans l'ordre, directement adaptées au challenge — clique "copier" sur un bloc pour le coller dans ton terminal.
+3. Clique "Attaquer ce poste" pour ouvrir le challenge dans un nouvel onglet.
+4. Une fois le flag trouvé, soumets-le dans CTFd (http://localhost:8000) sur le challenge correspondant
    pour valider et suivre ton score.
 
 ## Arrêter / réinitialiser
@@ -73,7 +78,11 @@ docker compose down -v         # arrête tout ET supprime les volumes (repart à
 ## Structure du dépôt
 
 ```
-docker-compose.yml       # orchestration : CTFd + MariaDB + Redis + 8 challenges + bot XSS + import auto
+docker-compose.yml       # orchestration : portail + CTFd + MariaDB + Redis + 8 challenges + bot XSS + import auto
+site/                    # portail "Polygone" (page d'accueil statique, servie par nginx sur :8080)
+  index.html
+  build_data.py          # génère assets/data.json à partir de courses/*.md (à relancer si tu modifies un cours)
+  assets/                # css, js, polices auto-hébergées, data.json
 courses/                 # 1 cheatsheet Markdown par attaque (théorie courte + commandes)
 challenges/
   sqli/                  # boutique vulnérable à l'injection SQL
@@ -95,7 +104,9 @@ setup/                   # script qui configure CTFd et importe les 8 challenges
 2. Ajoute le service dans `docker-compose.yml` avec un nouveau port host.
 3. Ajoute une entrée dans `setup/challenges.json` (name, category, value, flag, description).
 4. Écris le cours correspondant dans `courses/`.
-5. `docker compose up -d --build` puis `docker compose run --rm setup` pour réimporter.
+5. Ajoute le poste dans `site/build_data.py` (liste `POSTES`), puis régénère le portail :
+   `pip install markdown && python3 site/build_data.py`.
+6. `docker compose up -d --build` puis `docker compose run --rm setup` pour réimporter CTFd.
 
 ## Sécurité — pourquoi c'est sûr de faire ça en local
 
