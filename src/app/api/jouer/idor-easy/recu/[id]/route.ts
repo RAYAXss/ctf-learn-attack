@@ -1,0 +1,11 @@
+import { NextResponse } from "next/server";
+import { db } from "@/lib/db";
+
+// Aucune authentification n'existe sur ce site de démo : tout reçu est
+// consultable en changeant simplement l'id dans l'URL.
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const receipt = await db.idorReceipt.findFirst({ where: { id: Number(id), challengeTag: "idor-easy" } });
+  if (!receipt) return NextResponse.json({ error: "Reçu introuvable." }, { status: 404 });
+  return NextResponse.json(receipt);
+}

@@ -1,6 +1,0 @@
-Almanach du Village — édition courante.
-
-Livres disponibles sur l'étagère publique : almanach.txt, recettes.txt.
-
-(Le scribe range aussi des notes personnelles ailleurs dans la tour,
-mais ce n'est pas son rayon public.)

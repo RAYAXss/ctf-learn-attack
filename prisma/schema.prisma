@@ -1,0 +1,206 @@
+// Schema CHRONOS — la taverne des assaillants (crypto + web, flags FLAG{...})
+// Toutes les données "vulnérables" (comptes de démo, produits, reçus...) sont
+// des fixtures propres à CHRONOS, isolées des comptes joueurs réels (User).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Difficulty {
+  FACILE
+  NORMAL
+  DIFFICILE
+}
+
+// ---------------------------------------------------------------------------
+// Comptes joueurs CHRONOS (session réelle, mot de passe hashé bcrypt)
+// ---------------------------------------------------------------------------
+model User {
+  id           String              @id @default(cuid())
+  email        String              @unique
+  pseudo       String              @unique
+  passwordHash String
+  createdAt    DateTime            @default(now())
+  progress     ChallengeProgress[]
+}
+
+model Category {
+  id         String      @id @default(cuid())
+  slug       String      @unique
+  label      String
+  icon       String
+  color      String
+  order      Int         @default(0)
+  challenges Challenge[]
+}
+
+model Challenge {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String // nom de quête fantasy
+  attackType  String // type d'attaque exact, affiché en sous-titre/pill
+  difficulty  Difficulty @default(NORMAL)
+  points      Int
+  categoryId  String
+  category    Category   @relation(fields: [categoryId], references: [id])
+  tagline     String
+  summary     String // ## Résumé
+  subtypes    String // ## Sous-types
+  body        String // étapes d'exploitation (markdown)
+  defense     String // ## Défense, débloquée après un flag correct
+  hint        String? // texte révélé par la potion magique
+  flagHash    String // SHA-256 hex de "FLAG{...}" en entier
+  playPath    String? // route /jouer/<slug> si l'interface vulnérable a une route dédiée
+  order       Int        @default(0)
+  createdAt   DateTime   @default(now())
+
+  progress ChallengeProgress[]
+
+  @@index([categoryId])
+}
+
+// Progression d'un joueur sur un challenge : résolu ?, potion bue ?, points crédités.
+model ChallengeProgress {
+  id            String     @id @default(cuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challengeId   String
+  challenge     Challenge  @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  solved        Boolean    @default(false)
+  solvedAt      DateTime?
+  hintUsed      Boolean    @default(false)
+  hintUsedAt    DateTime?
+  pointsAwarded Int        @default(0)
+  attempts      Int        @default(0)
+  updatedAt     DateTime   @updatedAt
+
+  @@unique([userId, challengeId])
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Fixtures vulnérables — isolées des comptes joueurs, remises à zéro par le seed.
+// ---------------------------------------------------------------------------
+
+// L'Échoppe Bavarde — SQLi in-band
+model ShopProduct {
+  id          Int    @id @default(autoincrement())
+  name        String
+  price       Int
+  description String
+}
+
+model ShopAccount {
+  id       Int     @id @default(autoincrement())
+  username String  @unique
+  password String // volontairement en clair : démo de SQLi sur un login, pas un vrai compte
+  isAdmin  Boolean @default(false)
+}
+
+model ShopSecret {
+  id    Int    @id @default(autoincrement())
+  label String
+  value String // contient le flag, atteint par UNION SELECT
+}
+
+// Le Forgeron Silencieux — SQLi blind booléenne
+model BlindSku {
+  id         Int     @id @default(autoincrement())
+  sku        String  @unique
+  name       String
+  available  Boolean
+  secretNote String? // présent uniquement sur la ligne secrète (contient le flag)
+}
+
+// Le Sablier de l'Alchimiste — SQLi blind temporelle
+model CouponCode {
+  id         Int     @id @default(autoincrement())
+  code       String  @unique
+  discount   Int
+  isSecret   Boolean @default(false)
+  secretNote String?
+}
+
+// Le Grimoire Sans Loi — injection NoSQL simulée (opérateurs façon Mongo sur Postgres)
+model NosqlAccount {
+  id        Int     @id @default(autoincrement())
+  username  String  @unique
+  password  String
+  isAdmin   Boolean @default(false)
+  adminNote String?
+}
+
+// Le Parchemin Partagé — XSS reflétée (sans filtre) : pas de fixture, purement query param.
+
+// Le Tableau d'Annonces — XSS réfléchie facile : idem, pas de fixture.
+
+// Le Conseil Sous Scellés — XSS stockée + CSP contournable, avec bot simulé (jsdom)
+model XssPetition {
+  id           Int      @id @default(autoincrement())
+  challengeTag String // "xss" | "xss-hard" : espace de noms par challenge
+  title        String
+  body         String // HTML brut stocké sans échappement (volontaire)
+  createdAt    DateTime @default(now())
+}
+
+model XssLeak {
+  id           Int      @id @default(autoincrement())
+  challengeTag String
+  petitionId   Int?
+  leakedValue  String
+  createdAt    DateTime @default(now())
+}
+
+// LFI (normal/facile/difficile) — "fichiers virtuels" adressés par chemin logique
+model LfiVirtualFile {
+  id           Int    @id @default(autoincrement())
+  challengeTag String // "lfi" | "lfi-easy" | "lfi-hard" : espace de noms par challenge
+  logicalPath  String // chemin reconstruit par la logique vulnérable simulée
+  content      String
+
+  @@unique([challengeTag, logicalPath])
+}
+
+// Le Coffre du Voisin / Les Reçus du Marchand — IDOR facile, par id séquentiel
+// challengeTag isole les deux challenges qui partagent cette table : sans
+// cette étiquette, le challenge idor-easy (aucune auth) pourrait servir de
+// raccourci pour lire les reçus protégés du challenge idor (authentifié).
+model IdorReceipt {
+  id           Int    @id @default(autoincrement())
+  challengeTag String // "idor-easy" | "idor"
+  item         String
+  amount       Int
+  note         String
+}
+
+// Le Registre du Chancelier — IDOR difficile (BOLA, UUID + JWT)
+model IdorAccount {
+  id           String  @id @default(cuid()) // sert d'identifiant opaque façon UUID
+  displayName  String
+  username     String  @unique
+  passwordHash String
+  dossier      String
+  isChancelier Boolean @default(false)
+}
+
+// La Porte sans Verrou — brute force (compte de démo, sans rate-limit volontaire)
+model BruteforceAccount {
+  id       Int    @id @default(autoincrement())
+  username String @unique
+  password String // mot de passe faible volontaire (présent dans la wordlist fournie)
+  flagNote String
+}
+
+// Le Sceau Falsifiable — attaque de session / cookie non signé
+model SessionDemoAccount {
+  id       Int    @id @default(autoincrement())
+  username String @unique
+  password String
+  role     String @default("user")
+  flagNote String
+}
