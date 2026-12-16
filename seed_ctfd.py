@@ -222,6 +222,13 @@ interpréteur, exécuté avec les droits de l'application.
 **Injection de commande.** Une saisie passée à un shell (`ping -c 1 <saisie>`) permet d'enchaîner
 une seconde commande via `;`, `&&`, `||`, un sous-shell (`` ` ``, `$()`).
 
+**Injection de code (PHP).** Pire qu'une commande : une saisie passée à un évaluateur de code du
+langage lui-même. En PHP, `eval()`, `assert()` ou `create_function()` exécutent la chaîne reçue
+comme du vrai code PHP — et depuis ce code, `system()`, `shell_exec()`, `passthru()`, `exec()` ou
+les backticks atteignent le shell. Une "calculatrice" qui fait `eval("return " . $entree . ";")`
+donne donc l'exécution de commande complète (`system('cat /flag.txt')`). Même logique que le SSTI,
+mais directement dans le langage, sans moteur de template intermédiaire.
+
 **Autres familles d'injection (à connaître, non couvertes par une quête CHRONOS) :** l'injection
 SSTI (*Server-Side Template Injection*, un moteur de template évalue une expression fournie par
 l'utilisateur comme du code) ; l'injection LDAP (même logique que SQL, contre un annuaire LDAP)
@@ -249,7 +256,10 @@ shell, un appel direct avec une liste d'arguments (`subprocess.run([...], shell=
    pour confirmer l'absence d'échappement, puis un payload avec effet observable (`alert()`,
    puis exfiltration vers un point de collecte que tu contrôles).
 6. **Commande** : tester chaque séparateur (`;`, `&&`, `||`) avec une commande inoffensive
-   (`whoami`, `id`) avant d'aller chercher le fichier ciblé.""",
+   (`whoami`, `id`) avant d'aller chercher le fichier ciblé.
+7. **Code (PHP)** : d'abord prouver que c'est de l'`eval` et pas un calcul (`phpinfo()` doit
+   afficher la version PHP, pas une erreur), PUIS appeler une fonction système
+   (`system('cat /flag.txt')`).""",
     },
     {
         "category": "5 — L'Archive des Humains (Fichiers)",
@@ -275,6 +285,18 @@ disque, sans validation.
 - **Null byte injection** (historique, à connaître) — ajouter un octet nul (`%00`) à la fin d'un
   chemin pouvait, sur de vieux interpréteurs, tronquer la chaîne et contourner une vérification
   d'extension — corrigé dans tous les runtimes modernes, mais toujours cité en référence.
+
+**Upload non restreint → exécution de code.** Un formulaire d'upload qui sert ensuite le fichier
+depuis la racine web, et l'interprète selon son extension, permet de déposer un *webshell* : une
+page `.php` qui exécute la commande reçue (`<?php system($_GET['c']); ?>`). On la téléverse, on
+l'appelle, on a l'exécution de commande. C'est l'une des RCE les plus fréquentes du monde réel.
+
+**Contournement de filtre d'upload.** Les filtres par liste noire sont fragiles : doubles
+extensions (`.php.jpg`, `.phtml`, `.php5`), casse (`.PhP`), et surtout **balises héritées** — un
+filtre qui ne cherche que `<?` laisse passer la syntaxe `<script language="php"> ... </script>`,
+acceptée par PHP 5 et supprimée en PHP 7.0 (RFC *Remove alternative PHP tags*), que le moteur
+exécute pourtant encore sur une version qui la supporte. La leçon : une liste blanche (type réel,
+stockage hors racine web, renommage) est la seule défense fiable.
 
 **Pourquoi c'est grave en vrai.** Sur un vrai serveur, on lit `/etc/passwd`, des fichiers de
 configuration contenant des secrets, des clés privées, ou le code source de l'application
@@ -722,6 +744,7 @@ _ICON_ARROW = '<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="
 _ICON_SCROLL = '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M7 5h13a2 2 0 0 1 2 2v14a3 3 0 0 1-3 3H8" stroke="currentColor" stroke-width="1.5"/><path d="M8 24a3 3 0 0 1-3-3V7a2 2 0 0 1 2-2" stroke="currentColor" stroke-width="1.5"/><path d="M10 10h8M10 14h8M10 18h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
 _ICON_LENS = '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7" stroke="currentColor" stroke-width="1.5"/><path d="M17.5 17.5L24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M10 9.5L8 12l2 2.5M14 9.5l2 2.5-2 2.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 _ICON_FLAG = '<svg viewBox="0 0 28 28" fill="none" aria-hidden="true"><path d="M7 25V4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 5h14l-3 4.5L21 14H7" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>'
+_ICON_PICK = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 21l9-9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12 12c2.5-4 6-5 9-4-2 .5-3.2 2-4 4m-5 0c-2-2.5-1.5-6 .5-8 .5 2 2 3.2 4.5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 _ICON_SHIELD = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 
@@ -801,13 +824,36 @@ def build_index_page():
     d’entraînement de CHRONOS (<code>127.0.0.1</code>), jamais un vrai site sans autorisation écrite.
     <button type="button" class="cx-link-btn" data-open-rules>Revoir les trois règles</button></span></p>
   </section>
+
+  <section class="cx-section" aria-labelledby="cx-chantier">
+    <div class="cx-chantier">
+      <span class="cx-chantier-tag">Chantier en cours</span>
+      <div class="cx-chantier-head">
+        <span class="cx-chantier-icon">{_ICON_PICK}</span>
+        <div>
+          <h2 id="cx-chantier">Le Bastion Binaire</h2>
+          <p>Un nouveau royaume se construit : des <strong>vulnérabilités applicatives
+          hors-navigateur</strong>. Ici, on te fera <strong>télécharger un fichier</strong> (un
+          binaire, une archive), puis tu l'ouvriras et l'analyseras toi-même.</p>
+        </div>
+      </div>
+      <ul class="cx-chantier-list">
+        <li>Rétro-ingénierie (lire un binaire, retrouver la logique cachée)</li>
+        <li>Dépassement de tampon (<em>buffer overflow</em>)</li>
+        <li>Analyse de format de fichier et de protocole</li>
+        <li>Débogage et <em>patching</em> de binaire</li>
+      </ul>
+      <p class="cx-chantier-foot">Pas encore jouable : aucune de ces quêtes ne compte dans ton
+      score pour l'instant. Reviens bientôt — le royaume s'ouvrira quand les sceaux seront posés.</p>
+    </div>
+  </section>
 </div>"""
 
 
 INDEX_PAGE = build_index_page()
 CTF_DESCRIPTION = (
     "CHRONOS — plateforme d'entraînement au hacking éthique, 100 % locale : "
-    "40 failles réelles à casser, une quête à la fois."
+    f"{len(CHALLENGES)} failles réelles à casser, une quête à la fois."
 )
 
 
@@ -823,6 +869,75 @@ def build_description(c):
         url = c["base_url"]
         return f"{c['description']}\n\n**Cible :** [{url}]({url}){footer}"
     return f"{c['description']}{footer}"
+
+
+def _insert_challenge(c, db, Challenges, Flags, Hints, Solutions, Tags):
+    """Crée UNE quête (challenge + 2 flags + indice + explication + tag) dans la
+    session courante. Partagé par main() (reconstruction totale) et
+    sync_challenges() (ajout sans effacer la progression)."""
+    chal = Challenges(
+        name=c["name"],
+        description=build_description(c),
+        value=c["value"],
+        category=c["category"],
+        type="standard",
+        state="visible",
+    )
+    db.session.add(chal)
+    db.session.flush()
+    # Deux écritures acceptées : l'enveloppe complète, et la partie entre
+    # accolades seule — c'est elle qui fait foi (voir challenges_data.py).
+    db.session.add(Flags(challenge_id=chal.id, type="static", content=wrapped(c["key"]), data=""))
+    db.session.add(Flags(challenge_id=chal.id, type="static", content=FLAGS[c["key"]], data=""))
+    db.session.add(Hints(challenge_id=chal.id, title="Potion d'indice", content=c["hint"], cost=hint_cost(c)))
+    db.session.add(Solutions(challenge_id=chal.id, content=c.get("defense", c.get("solution")), state="solved"))
+    db.session.add(Tags(challenge_id=chal.id, value=c["difficulty"]))
+
+
+def sync_challenges():
+    """Ajoute les quêtes de CHALLENGES absentes de la base, SANS rien effacer :
+    la progression (comptes, résolutions, score) est préservée. Idempotent —
+    relancer ne crée aucun doublon. Met aussi à jour le style et les pages.
+    Usage :  seed_ctfd.py --sync
+    """
+    from CTFd import create_app
+    from CTFd.cache import cache
+    from CTFd.models import (
+        Challenges,
+        Flags,
+        Hints,
+        Pages,
+        Solutions,
+        Tags,
+        db,
+    )
+    from CTFd.utils import set_config
+
+    app = create_app()
+    with app.app_context():
+        existing = {name for (name,) in db.session.query(Challenges.name).all()}
+        added = 0
+        for c in CHALLENGES:
+            if c["name"] in existing:
+                continue
+            _insert_challenge(c, db, Challenges, Flags, Hints, Solutions, Tags)
+            added += 1
+        # Style et pages suivent le code courant (sans toucher aux résolutions).
+        set_config("ctf_name", "CHRONOS")
+        set_config("ctf_description", CTF_DESCRIPTION)
+        set_config("theme_header", THEME_HEADER)
+        idx = Pages.query.filter_by(route="index").first()
+        if idx:
+            idx.content = INDEX_PAGE
+        cours = Pages.query.filter_by(route="cours").first()
+        if cours:
+            cours.content = build_course_page()
+        else:
+            db.session.add(Pages(title="Les Cours", route="cours", content=build_course_page(), draft=False))
+        db.session.commit()
+        cache.clear()
+        total = db.session.query(Challenges.name).count()
+        print(f"Sync terminé : {added} quête(s) ajoutée(s), {total} au total (progression préservée).")
 
 
 def main():
@@ -879,23 +994,7 @@ def main():
         db.session.add(Pages(title="Les Cours", route="cours", content=build_course_page(), draft=False))
 
         for c in CHALLENGES:
-            chal = Challenges(
-                name=c["name"],
-                description=build_description(c),
-                value=c["value"],
-                category=c["category"],
-                type="standard",
-                state="visible",
-            )
-            db.session.add(chal)
-            db.session.flush()
-            # Deux écritures acceptées : l'enveloppe complète, et la partie entre
-            # accolades seule — c'est elle qui fait foi (voir challenges_data.py).
-            db.session.add(Flags(challenge_id=chal.id, type="static", content=wrapped(c["key"]), data=""))
-            db.session.add(Flags(challenge_id=chal.id, type="static", content=FLAGS[c["key"]], data=""))
-            db.session.add(Hints(challenge_id=chal.id, title="Potion d'indice", content=c["hint"], cost=hint_cost(c)))
-            db.session.add(Solutions(challenge_id=chal.id, content=c.get("defense", c.get("solution")), state="solved"))
-            db.session.add(Tags(challenge_id=chal.id, value=c["difficulty"]))
+            _insert_challenge(c, db, Challenges, Flags, Hints, Solutions, Tags)
 
         db.session.commit()
         cache.clear()
@@ -930,5 +1029,7 @@ def apply_style():
 if __name__ == "__main__":
     if "--style" in sys.argv:
         apply_style()
+    elif "--sync" in sys.argv:
+        sync_challenges()
     else:
         main()

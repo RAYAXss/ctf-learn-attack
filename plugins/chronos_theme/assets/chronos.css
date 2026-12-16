@@ -630,3 +630,47 @@ footer.footer,footer.footer a{color:var(--text-3) !important}
 .cx-dial-wrap{flex-direction:column;align-items:center}
 /* le thème core impose Raleway sur certains blocs (jumbotron) : on garde une seule voix */
 .jumbotron p,.cx-board-guide,.cx-progress{font-family:var(--sans) !important}
+
+/* ======================================================================
+   CHANTIER : royaume en construction (reverse / buffer overflow).
+   Présentation seulement — aucune quête réelle, pas de nœud sur le cadran.
+   ====================================================================== */
+.cx-chantier{
+  position:relative;border:1px dashed var(--brass-line);border-radius:14px;
+  background:
+    repeating-linear-gradient(135deg, rgba(201,164,92,.05) 0 14px, transparent 14px 28px),
+    var(--night-2);
+  padding:30px 32px 26px;overflow:hidden;
+}
+.cx-chantier-tag{
+  position:absolute;top:0;right:0;font-family:var(--sans);font-size:.72rem;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--brass-ink);
+  background:linear-gradient(180deg,#ecd096,var(--brass));padding:6px 16px;border-bottom-left-radius:12px;
+}
+.cx-chantier-head{display:flex;gap:20px;align-items:flex-start}
+.cx-chantier-icon{
+  flex:none;width:52px;height:52px;border-radius:12px;display:grid;place-items:center;
+  border:1px solid var(--brass-line);color:var(--brass-hi);background:rgba(201,164,92,.06);
+}
+.cx-chantier-icon svg{width:28px;height:28px}
+.cx-chantier h2{margin:0 0 8px;font-size:clamp(1.5rem,2.4vw,2rem)}
+.cx-chantier-head p{margin:0;color:var(--text-2);max-width:60ch;line-height:1.65}
+.cx-chantier-head strong{color:var(--ivory)}
+.cx-chantier-list{
+  list-style:none;margin:22px 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:10px;
+}
+.cx-chantier-list li{
+  font-size:.9rem;color:var(--text-2);padding:8px 14px;border-radius:999px;
+  border:1px solid var(--line);background:var(--night);display:flex;align-items:center;gap:8px;
+}
+.cx-chantier-list li::before{
+  content:"";width:9px;height:12px;flex:none;color:var(--brass-hi);
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12'%3E%3Crect x='.5' y='5' width='8' height='6.5' rx='1.3' fill='none' stroke='%23000'/%3E%3Cpath d='M2.2 5V3.3a2.3 2.3 0 0 1 4.6 0V5' fill='none' stroke='%23000'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 12'%3E%3Crect x='.5' y='5' width='8' height='6.5' rx='1.3' fill='none' stroke='%23000'/%3E%3Cpath d='M2.2 5V3.3a2.3 2.3 0 0 1 4.6 0V5' fill='none' stroke='%23000'/%3E%3C/svg%3E") center/contain no-repeat;
+  background:currentColor;
+}
+.cx-chantier-foot{margin:0;color:var(--text-3);font-size:.9rem;line-height:1.6}
+.cx-chantier-foot::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--brass-hi);margin-right:8px;vertical-align:1px;box-shadow:0 0 8px var(--brass-hi)}
+/* variante compacte injectée en bas de la liste des défis */
+.cx-board-chantier{margin:64px 0 0}
