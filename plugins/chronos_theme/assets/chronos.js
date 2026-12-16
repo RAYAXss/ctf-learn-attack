@@ -352,6 +352,32 @@
     function refresh() { loadProgress().then(function (p) { fillProgress(document.querySelector(".cx-board-guide .cx-progress"), p); }); }
     refresh();
     window.addEventListener("load-challenges", refresh);
+    boardChantier(b);
+  }
+
+  /* ---------- encart "chantier" en bas de la liste des défis ---------- */
+  var CHANTIER_HTML =
+    '<div class="cx-chantier">' +
+    '<span class="cx-chantier-tag">Chantier en cours</span>' +
+    '<div class="cx-chantier-head">' +
+    '<span class="cx-chantier-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
+    '<path d="M3 21l9-9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<path d="M12 12c2.5-4 6-5 9-4-2 .5-3.2 2-4 4m-5 0c-2-2.5-1.5-6 .5-8 .5 2 2 3.2 4.5 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' +
+    '<div><h2>Le Bastion Binaire</h2>' +
+    "<p>Un nouveau royaume se construit : des <strong>vulnérabilités applicatives hors-navigateur</strong>. " +
+    "On te fera <strong>télécharger un fichier</strong> (un binaire, une archive), puis tu l'analyseras toi-même.</p></div></div>" +
+    '<ul class="cx-chantier-list">' +
+    "<li>Rétro-ingénierie</li><li>Dépassement de tampon (buffer overflow)</li>" +
+    "<li>Analyse de format de fichier</li><li>Débogage et patching de binaire</li></ul>" +
+    '<p class="cx-chantier-foot">Pas encore jouable : ces quêtes ne comptent pas encore dans ton score. Reviens bientôt.</p>' +
+    "</div>";
+
+  function boardChantier(board) {
+    if (document.querySelector(".cx-board-chantier")) return;
+    var host = board.querySelector('[x-show="loaded"]') || board;
+    var wrap = el("div", "pt-5 cx-board-chantier");
+    wrap.innerHTML = CHANTIER_HTML;
+    host.appendChild(wrap);
   }
 
   /* ---------- lien profond : /challenges?open_challenge=<nom> ---------- */

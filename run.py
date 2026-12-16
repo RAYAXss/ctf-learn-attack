@@ -1,7 +1,7 @@
 """Lance CHRONOS en entier dans UNE seule fenêtre : CTFd (8000), l'intranet
 VulnCorp (5000), les 19 quêtes portées du Grimoire de Polygone (5001-5019),
-et les 2 quêtes-oracles du Grimoire des Chiffres (5020-5021 : hash tronqué,
-extension de longueur), plus deux services "internes" 5101/5102 utilisés par
+et les 2 quêtes-oracles du Grimoire des Chiffres (5020-5021) et les 3
+quêtes PHP « Scribes de Verre » (5022-5024), plus deux services "internes" 5101/5102 utilisés par
 les quêtes SSRF.
 Ctrl+C (ou fermer la fenêtre) arrête tout.
 """
@@ -55,6 +55,9 @@ QUEST_APPS = [
     ("ssrf_hard.py", 5019),
     ("hash_trunc.py", 5020),
     ("hash_ext.py", 5021),
+    ("php_eval.py", 5022),
+    ("php_upload.py", 5023),
+    ("php_upload_filtered.py", 5024),
     ("ssrf_internal.py", 5101),
     ("ssrf_hard_internal.py", 5102),
 ]
@@ -103,7 +106,7 @@ def main():
         print("  CHRONOS est ouvert !")
         print("  CHRONOS           : http://127.0.0.1:8000   (admin / Admin123!  -  joueur / joueur123)")
         print("  Cibles Web        : http://127.0.0.1:5000")
-        print(f"  Quêtes à serveur dédié : ports 5001-5019 (Polygone) et 5020-5021 (Grimoire des Chiffres) — voir README / PORTAGE.md")
+        print(f"  Quêtes à serveur dédié : ports 5001-5019 (Polygone), 5020-5021 (Grimoire des Chiffres) et 5022-5024 (Scribes de Verre) — voir README / PORTAGE.md")
         print()
         print("  Ctrl+C ou fermer cette fenêtre pour tout arrêter.")
         webbrowser.open("http://127.0.0.1:8000")

@@ -8,3 +8,6 @@ __pycache__/
 
 # Captures d'écran générées pendant le contrôle qualité visuel (si l'outil est utilisé ici).
 .impeccable/
+
+# Cheatsheet et notes locales : solutions, jamais poussées.
+*.local.md

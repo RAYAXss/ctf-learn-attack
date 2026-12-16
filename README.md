@@ -15,7 +15,7 @@ vulnérable, ses injections SQL aveugles, ses SSRF, ses IDOR, son brute force, s
 attaque de session, et deux oracles cryptographiques (hash tronqué, extension de longueur),
 chacune avec son cours complet et sa correction. Voir [PORTAGE.md](PORTAGE.md) pour le détail
 de ce qui a été adapté et pourquoi. Pas de Docker requis : tout tourne en Python pur, dans un
-unique `venv` (CTFd + 25 petits serveurs Flask).
+unique `venv` (CTFd + 28 petits serveurs Flask).
 
 ## Démarrer
 
@@ -36,8 +36,9 @@ navigateur (journal CTFd : `ctfd.log`) :
 | La lisière d'Elyndor (cibles Web/Fichiers) | http://127.0.0.1:5000 |
 | 19 quêtes du Grimoire de Polygone | http://127.0.0.1:5001 à 5019 (voir le tableau plus bas, ou l'énoncé de chaque quête dans CTFd) |
 | 2 oracles du Grimoire des Chiffres | http://127.0.0.1:5020 (hash tronqué), 5021 (extension de longueur) |
+| 3 quêtes PHP « Scribes de Verre » | http://127.0.0.1:5022 (eval), 5023 (upload), 5024 (upload filtré) |
 
-25 process Python tournent en tout (CTFd + la lisière d'Elyndor + 19 quêtes + 2 oracles crypto + 2 services
+28 process Python tournent en tout (CTFd + la lisière d'Elyndor + 19 quêtes + 2 oracles crypto + 3 quêtes PHP + 2 services
 internes SSRF) : la première fenêtre peut prendre quelques secondes à tout démarrer.
 
 **Aucune connexion n'est demandée.** Le plugin `chronos_autologin` (voir
@@ -166,7 +167,26 @@ chaque quête, elle, n'a pas changé.
 | L'Apprenti Sorcier Distrait | SSRF (facile, panneau local) | Facile | 75 | 5018 |
 | Le Sorcier Soupçonneux | SSRF liste noire contournable (difficile) | Difficile | 300 | 5019 |
 
-Score total d'Elyndor : **5 720 points**, 40 quêtes.
+### 4, 5 — Scribes de Verre (3 quêtes PHP, simulé)
+
+Injection de code et exécution de code via upload, sur des cibles **PHP simulées** (aucun
+interpréteur PHP, aucun `subprocess`, aucun `eval`/`exec` Python sur l'entrée — même principe
+« simulé » que les quêtes d'injection de commande ; voir `common_quests.py`).
+
+| Quête | Faille | Difficulté | Points | Port |
+|---|---|---|---|---|
+| Le Parchemin Exécutable | Injection de code PHP (`eval`) | Normal | 175 | 5022 |
+| Le Grimoire Téléversé | Upload de webshell PHP | Facile | 150 | 5023 |
+| Le Sceau du Scribe | Upload filtré (balise PHP héritée `<script language="php">`) | Difficile | 300 | 5024 |
+
+### Chantier en cours — Le Bastion Binaire (bientôt)
+
+Un royaume **en construction**, affiché sur l'accueil et la page des défis mais **pas encore
+jouable** (il ne compte pas dans le score) : vulnérabilités applicatives hors-navigateur où l'on
+**télécharge un fichier** à analyser soi-même — rétro-ingénierie, dépassement de tampon (*buffer
+overflow*), analyse de format de fichier, débogage/patching de binaire.
+
+Score total d'Elyndor : **6 345 points**, 43 quêtes.
 
 > **Ordre d'affichage des catégories.** CTFd trie le tableau des challenges par valeur en
 > points croissante (comportement natif, pas une bizarrerie CHRONOS) — les catégories
@@ -196,7 +216,7 @@ Score total d'Elyndor : **5 720 points**, 40 quêtes.
 - `test_e2e.py` : test complet — exploite les 10 failles Web, les 19 quêtes portées
   (injection SQL aveugle incluse, via oracle booléen/temporel) et les 2 oracles crypto (collision
   de hash tronqué, forgerie par extension de longueur, en pur Python), résout le tutoriel, boit
-  une potion d'indice sur chaque quête (vérifie la perte de points), résout les 40 quêtes
+  une potion d'indice sur chaque quête (vérifie la perte de points), résout les 43 quêtes
   avec le bon format de flag, vérifie l'apparition de l'explication seulement après
   résolution, puis supprime son compte de test.
 - `setup.bat` : installation complète (clone CTFd, crée le `venv`, installe les
@@ -257,7 +277,7 @@ Vérifier que tout fonctionne (serveurs démarrés) :
 - La limite anti-bruteforce par défaut de CTFd (10 soumissions ratées/minute, tous
   challenges confondus) a été relevée à 40 dans `seed_ctfd.py` : CHRONOS est un outil
   d'entraînement solo, pas une compétition en ligne, et un joueur qui teste plusieurs
-  charges XSS/SQLi d'affilée (40 quêtes à résoudre) ne devrait pas se faire bloquer pour ça.
+  charges XSS/SQLi d'affilée (43 quêtes à résoudre) ne devrait pas se faire bloquer pour ça.
 - CTFd lui-même n'est jamais modifié : toute la surface volontairement vulnérable est
   concentrée dans `vulnapp/` et `quests/`, du code jetable et isolé.
 
@@ -265,7 +285,7 @@ Vérifier que tout fonctionne (serveurs démarrés) :
 
 Cette machine n'a pas Docker installé, et l'objectif n°1 était « un site qui se lance en
 local facile à prendre en main ». CHRONOS tourne donc entièrement en Python pur (CTFd +
-25 petits serveurs Flask), dans un seul `venv`, sans conteneurs — zéro friction
+28 petits serveurs Flask), dans un seul `venv`, sans conteneurs — zéro friction
 d'installation au-delà de Python et Git. Voir [PORTAGE.md](PORTAGE.md) pour le détail des
 adaptations que ce choix a demandées sur les quêtes portées du Grimoire de Polygone.
 

