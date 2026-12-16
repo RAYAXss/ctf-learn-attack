@@ -74,15 +74,21 @@
 }
 
 /* ---------- base ---------- */
-html{scroll-behavior:smooth;scrollbar-color:#2c3a5c var(--night-0);background:var(--night-0)}
+/* Le fond vit sur <html> et <body> reste transparent : le ciel étoilé
+   (canvas en z-index:-1) se glisse ainsi entre les deux, derrière tout le
+   contenu, sans qu'aucun conteneur n'ait besoin d'un z-index. */
+html{
+  scroll-behavior:smooth;scrollbar-color:#2c3a5c var(--night-0);
+  background:
+    radial-gradient(1200px 700px at 78% -10%, rgba(64,92,170,.22), transparent 60%),
+    radial-gradient(900px 600px at 0% 110%, rgba(201,164,92,.07), transparent 60%),
+    linear-gradient(180deg, var(--night) 0%, var(--night-0) 900px) var(--night-0);
+}
 body{
   font-family:var(--sans) !important;
   font-size:1rem;line-height:1.6;
   color:var(--ivory);
-  background:
-    radial-gradient(1200px 700px at 78% -10%, rgba(64,92,170,.22), transparent 60%),
-    radial-gradient(900px 600px at 0% 110%, rgba(201,164,92,.07), transparent 60%),
-    linear-gradient(180deg, var(--night) 0%, var(--night-0) 900px) !important;
+  background:transparent !important;
   min-height:100vh;
   -webkit-font-smoothing:antialiased;
 }
@@ -98,8 +104,10 @@ code{color:#f1cf8f;background:rgba(232,200,134,.08);border-radius:4px;padding:.0
 ::-webkit-scrollbar-track{background:var(--night-0)}
 ::-webkit-scrollbar-thumb{background:#26324f;border-radius:6px;border:2px solid var(--night-0)}
 ::-webkit-scrollbar-thumb:hover{background:#34446b}
-main{position:relative;z-index:1}
-.cx-sky{position:fixed;inset:0;z-index:0;pointer-events:none;width:100vw;height:100vh}
+/* Pas de z-index sur <main> : il créerait un contexte d'empilement et
+   enfermerait la fenêtre de quête (#challenge-window, dans <main>) sous le
+   voile .modal-backdrop que Bootstrap ajoute à <body> -- écran bloqué. */
+.cx-sky{position:fixed;inset:0;z-index:-1;pointer-events:none;width:100vw;height:100vh}
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.28s}
 
@@ -577,7 +585,7 @@ a.course-quest-link:hover::after{transform:translateX(3px)}
 .lock-icon::after{content:"";position:absolute;bottom:0;left:0;width:22px;height:13px;background:currentColor;border-radius:3px}
 
 /* ---------- pied de page ---------- */
-footer.footer{position:relative;z-index:1;background:transparent !important;border-top:1px solid var(--line)}
+footer.footer{background:transparent !important;border-top:1px solid var(--line)}
 footer.footer,footer.footer a{color:var(--text-3) !important}
 
 /* ======================================================================
