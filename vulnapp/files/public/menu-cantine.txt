@@ -1,0 +1,4 @@
+Menu de la cantine
+- Lundi : pates
+- Mardi : pates
+- Mercredi : pates (carbonara)
