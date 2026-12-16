@@ -1,0 +1,4 @@
+Bienvenue chez VulnCorp !
+
+Ce dossier contient les documents publics de l entreprise.
+Les documents confidentiels sont ranges ailleurs.
